@@ -530,7 +530,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.22222222, y: 0.33333334, z: 0.22222222}
+  m_LocalScale: {x: 0.11111111, y: 0.16666667, z: 0.11111111}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5838800584757218722}
@@ -1182,7 +1182,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.22222222, y: 0.33333334, z: 0.22222222}
+  m_LocalScale: {x: 0.11111111, y: 0.16666667, z: 0.11111111}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6858248906346078767}
@@ -1594,7 +1594,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7187841701479671513}
@@ -1621,8 +1621,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2, y: 2, z: 2}
-  m_Center: {x: 1, y: 1, z: 1}
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0.5, y: 0.5, z: 0.5}
 --- !u!114 &2688847425327701879
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2293,7 +2293,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.22222222, y: 0.33333334, z: 0.22222222}
+  m_LocalScale: {x: 0.11111111, y: 0.16666667, z: 0.11111111}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5813011127958707120}

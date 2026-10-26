@@ -162,3 +162,13 @@ Bootstrap 최종 검증 결과: Compile/Windows Development Build PASS(errors=0)
 현재 맵의 Block B가 Block A 아래에 있던 계층은 사용자 승인에 따라 Blocks Root의 형제로 정리했으며, A/B/C 순서와 world 위치·크기는 유지했습니다. 작업 전 디스크상의 Coop Scene과 동일한 정상 계층으로 복원했습니다. 새로 추가한 Scene 파일은 Bootstrap 하나뿐입니다.
 
 2026-10-26: 기존 Coop Scene을 Stage01로 이름 변경했습니다. Scene 내용과 .meta GUID는 유지하고 Bootstrap Stage 경로, Display Name, Build 설정과 검증 코드 참조를 갱신했습니다. 기존 Stage Id(coop)는 안정적인 식별자로 유지합니다.
+
+## Block 크기와 Transform Scale — 2026-10-26
+
+기본 Block Prefab의 BlockAuthoring이 붙은 Transform은 BoxCollider Size를 (1, 1, 1)로 정규화했습니다. 부모 Transform의 Scale이 (1, 1, 1)이면 해당 Transform의 Scale이 실제 블럭 영역의 X/Y/Z 크기입니다. BasicRoom, DoorRoom, SpikeBlock은 기존 실제 크기를 보존하여 (30, 20, 30)이며, 자식 벽·바닥·기믹 및 Stage01의 기존 배치를 함께 보정했습니다. 크기는 이 Transform의 Scale로 조정하세요. BoxCollider Size를 다시 바꾸면 Scale과 실제 크기가 달라집니다. Changed_BlockA는 바깥 wrapper가 아닌 BlockAuthoring이 붙은 자식 Transform 기준입니다.
+
+DoorRoom의 현재 문 개구부는 플레이어 폭 0.54 + 0.1 = 0.64, 바닥 상면 기준 높이 1.7 + 0.1 = 1.8입니다. 이후 블럭 전체 Scale을 바꾸면 문도 같은 비율로 변합니다. 기본 Snap 1은 유지합니다.
+
+SpikeBlock 내부 SpikeFloor 인스턴스의 BlockAuthoring은 제거 Override로 정리했습니다. 원본 SpikeFloor Prefab의 BlockAuthoring은 유지합니다. 내부 가시 25개를 포함해 하나의 SpikeBlock으로 Capture되며, Catalog 등록과 맵 범위 검증을 통과했습니다. 내부 Transform에는 부모 Scale이 적용되므로 local Scale은 world 크기와 다릅니다. LegacyScale 테스트 fixture는 이전 데이터 호환 검증용으로 유지합니다.
+
+Unity 6000.6.0f1의 별도 복제 프로젝트에서 geometry 보존, 실제 CharacterController 문 통과 및 문 옆 벽 충돌, 회귀 검사와 Windows Build, 두 Player의 Bootstrap/Stage 전환 TCP 검사(35개)를 통과했습니다. 결과는 로컬 Verification/UnitScale-77a8f5b에 있습니다. Unity 내부 SearchDatabase 예외는 별도 기존 문제로 남아 있으며, 이번 변경이 Editor crash 해결을 의미하지는 않습니다.
