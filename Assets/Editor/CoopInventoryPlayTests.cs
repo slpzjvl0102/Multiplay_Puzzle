@@ -48,8 +48,8 @@ public static class CoopInventoryPlayTests {
   if(EditorApplication.timeSinceStartup<deadline)return;EditorApplication.update-=Verify;
   try{
    Check(SceneManager.GetActiveScene().path==CoopInventoryTests.Fixture,"Play uses isolated Fixture, not user's map");
-   var runtime=UnityEngine.Object.FindFirstObjectByType<CoopPrototype>();Check(runtime!=null,"Fixture starts actual runtime");
-   var source=UnityEngine.Object.FindFirstObjectByType<CoopMapAuthoring>();var transforms=source.blocksRoot.GetComponentsInChildren<Transform>(true);var baseline=transforms.Select(t=>EditorJsonUtility.ToJson(t)).ToArray();
+   var runtime=UnityEngine.Object.FindAnyObjectByType<CoopPrototype>();Check(runtime!=null,"Fixture starts actual runtime");
+   var source=UnityEngine.Object.FindAnyObjectByType<CoopMapAuthoring>();var transforms=source.blocksRoot.GetComponentsInChildren<Transform>(true);var baseline=transforms.Select(t=>EditorJsonUtility.ToJson(t)).ToArray();
    var state=(CoopWorld)Get(runtime,"state");var server=(CoopLink)Get(runtime,"link");
    var reserve=new TcpListener(IPAddress.Loopback,0);reserve.Start();int port=((IPEndPoint)reserve.LocalEndpoint).Port;reserve.Stop();
    using(var client=new CoopLink()){

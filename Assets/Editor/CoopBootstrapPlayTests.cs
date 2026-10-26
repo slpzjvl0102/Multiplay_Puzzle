@@ -28,7 +28,7 @@ public static class CoopBootstrapPlayTests {
   if(change==PlayModeStateChange.EnteredEditMode){
    try{Check(Digest()==SessionState.GetString(Key+"files",""),"Production Scene and Prefab bytes preserved through Play/Stop");
     Check(SceneManager.GetActiveScene().path==SessionState.GetString(Key+"scene","")&&!SceneManager.GetActiveScene().isDirty,"Original Editor Scene restored");
-    Check(GameSessionManager.Instance==null&&!UnityEngine.Object.FindFirstObjectByType<CoopPrototype>(),"Runtime singleton and generated objects removed after Stop");
+    Check(GameSessionManager.Instance==null&&!UnityEngine.Object.FindAnyObjectByType<CoopPrototype>(),"Runtime singleton and generated objects removed after Stop");
    }finally{SessionState.SetBool(Key,false);EditorSceneManager.playModeStartScene=AssetDatabase.LoadAssetAtPath<SceneAsset>(SessionState.GetString(Key+"start",""));}
   }
  }
@@ -40,7 +40,12 @@ public static class CoopBootstrapPlayTests {
    Check(manager.CurrentScene.path=="Assets/Stage01.unity"&&manager.CurrentScene.isLoaded,"Stage01 Scene loaded as first Stage");
    Check(SceneManager.sceneCount==2&&SceneManager.GetSceneByPath(CoopBootstrapSetup.Bootstrap).isLoaded,"Only Bootstrap and production Stage are loaded");
    Check(SceneManager.GetActiveScene()==manager.CurrentScene,"Stage is active Scene for Lighting");
-   Check(UnityEngine.Object.FindObjectsByType<CoopPrototype>(FindObjectsSortMode.None).Length==1,"Authoring Start does not create duplicate runtime");
+#if UNITY_6000_6_OR_NEWER
+   var runtimeCount=UnityEngine.Object.FindObjectsByType<CoopPrototype>().Length;
+#else
+   var runtimeCount=UnityEngine.Object.FindObjectsByType<CoopPrototype>(FindObjectsSortMode.None).Length;
+#endif
+   Check(runtimeCount==1,"Authoring Start does not create duplicate runtime");
    Check(manager.Runtime.SessionWorld.positions.Length==3,"Existing three authored blocks captured");
   }catch(Exception e){File.AppendAllText(Report,e+"\n");Debug.LogException(e);}
   finally{EditorApplication.isPlaying=false;}
