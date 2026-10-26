@@ -172,3 +172,27 @@ DoorRoom의 현재 문 개구부는 플레이어 폭 0.54 + 0.1 = 0.64, 바닥 �
 SpikeBlock 내부 SpikeFloor 인스턴스의 BlockAuthoring은 제거 Override로 정리했습니다. 원본 SpikeFloor Prefab의 BlockAuthoring은 유지합니다. 내부 가시 25개를 포함해 하나의 SpikeBlock으로 Capture되며, Catalog 등록과 맵 범위 검증을 통과했습니다. 내부 Transform에는 부모 Scale이 적용되므로 local Scale은 world 크기와 다릅니다. LegacyScale 테스트 fixture는 이전 데이터 호환 검증용으로 유지합니다.
 
 Unity 6000.6.0f1의 별도 복제 프로젝트에서 geometry 보존, 실제 CharacterController 문 통과 및 문 옆 벽 충돌, 회귀 검사와 Windows Build, 두 Player의 Bootstrap/Stage 전환 TCP 검사(35개)를 통과했습니다. 결과는 로컬 Verification/UnitScale-77a8f5b에 있습니다. Unity 내부 SearchDatabase 예외는 별도 기존 문제로 남아 있으며, 이번 변경이 Editor crash 해결을 의미하지는 않습니다.
+
+## Scene별 Key/Exit 조건
+
+Stage별 Scene 방식에서는 CoopMapAuthoring의 Require Key를 켜면 Key 획득 후에만 Exit으로 완료됩니다. 기존 Scene 호환을 위해 기본값은 OFF입니다. ON일 때는 Blocks Root 아래의 블럭 자식으로 활성 Key(BlockAttachment) 정확히 1개와 Exit 1개 이상이 필요하며 Validate Map에서 누락/중복을 검사합니다. Stages 목록을 사용하는 기존 방식은 Stage Definition의 Require Key를 따릅니다.
+
+Key/Exit은 소유 블럭의 상대 위치로 저장되므로 블럭 이동 및 Undo/Redo에 함께 따라갑니다. TCP snapshot에서도 같은 위치를 전달하며, 상호작용은 이동 후 위치에서 검사합니다. 이미 획득한 Key는 Undo로 복원되지 않습니다. 플레이어가 포함되어 잠긴 블럭은 기존 이동 잠금 규칙을 그대로 따릅니다.
+
+Solid Material은 Assets/Materials/Solid.mat에 두고 Resources/CoopRenderAssets.asset의 Solid 참조로 로드합니다. 파일 경로가 바뀌어도 GUID를 보존하면 참조가 유지됩니다. Material 자체를 삭제하면 해당 참조를 다시 지정해야 합니다.
+
+검증: Unity 6000.6.0f1 격리 프로젝트에서 Scene 설정 10개, 실제 Play Mode 블럭 이동/상호작용 및 TCP snapshot 송수신·수신 적용 19개, 렌더 우선순위 회귀 15개 통과. 두 별도 Player의 전체 Stage 전환 검사는 이번 변경에서 재실행하지 않았습니다. 현재 편집 중인 Scene은 자동 저장하거나 교체하지 않았습니다. 설정 검사는 Coop > Verification > Scene Key and Exit Settings 메뉴에서 실행할 수 있습니다.
+
+현재 맵을 플레이할 실행 파일은 Coop > Bootstrap > Build Current Stage Player로 생성합니다. 저장된 Bootstrap의 GameSessionManager.Stages 목록을 읽고 각 Scene의 CoopMapAuthoring 검증 후 work/StagePlayer/Coop.exe에 Build합니다. 미저장 Scene이 있으면 먼저 저장하라는 오류로 중단하며, 검증용 Stage로 교체하지 않습니다. 네트워크 자동 검사용 별도 맵 Build는 Coop > Bootstrap > Verification Only > Build Test Maps Player로 옮겼습니다. 이 실행 파일은 현재 Stage 플레이용이 아닙니다.
+
+## 플레이 테스트 수정 — 2026-10-26
+
+겹침 통로는 두 방의 공통 내부 범위에서만 열도록 변경했습니다. 외곽 벽 두께 영역을 함께 잘라내던 틈을 보존하고, 동일 위치에서는 기존 우선순위 소유권을 유지합니다. 블럭 원본의 Transform/Scene 배치는 변경하지 않습니다.
+
+Host 카메라: WASD로 수평 이동, Shift로 빠르게 이동합니다. 기존 우클릭 회전/가운데 버튼 이동도 유지합니다. 텍스트 입력, UI 위, 블럭 드래그, 배치 Preview, Ctrl/Alt 단축키 중에는 WASD 이동을 차단합니다. 선택 블럭이나 탐색자의 몸은 움직이지 않습니다.
+
+SpikeFloor의 Floor에도 SpikeHazard가 적용되어 일반 바닥 접촉도 Reset됩니다. Control OFF에서 최종 생성된 위험 Collider와의 접촉을 기준으로 판정하며, 다른 블럭 우선순위에 의해 제거된 영역에는 위험 판정이 없습니다.
+
+검증 결과는 Verification/PlaytestFixes에 있습니다. 겹침 관련 74개 검사, 기존 경계 67개/렌더 15개 회귀 검사, Play Mode의 Key/Exit·카메라 이동·바닥 위험 판정 32개 검사를 통과했습니다. 화면에서 실제 WASD 조작 감각과 사용자가 제보한 위치를 재플레이하는 확인은 별도입니다.
+
+현재 Stage01의 Windows Build 성공(errors=0). 새 Build 두 process를 실제 TCP로 연결하여 블럭 3개, geometry 일치 및 Host revision acknowledgment를 확인했습니다. 실행 파일: work/StagePlayer/Coop.exe.

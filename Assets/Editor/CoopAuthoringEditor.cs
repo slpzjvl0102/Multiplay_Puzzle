@@ -23,7 +23,7 @@ public static class CoopAuthoringEditor {
         map.blocksRoot=new GameObject("Authoring - Original Blocks").transform;map.blocksRoot.SetParent(map.transform);
         var palette=new[]{new Color(.16f,.78f,.98f),new Color(1,.55f,.23f),new Color(.72f,.45f,1)};
         for(int i=0;i<3;i++) {
-            var material=new Material(Resources.Load<Material>("Solid")){color=palette[i]};
+            var material=new Material(CoopRenderAssets.Solid){color=palette[i]};
             AssetDatabase.CreateAsset(material,AssetDatabase.GenerateUniqueAssetPath($"Assets/Materials/Blocks/Block{(char)('A'+i)}.mat"));
             var go=new GameObject($"Block {(char)('A'+i)}");go.transform.SetParent(map.blocksRoot);
             var b=go.AddComponent<BlockAuthoring>();b.priority=3-i;b.color=palette[i];
@@ -75,7 +75,7 @@ public static class CoopAuthoringEditor {
         if(!parent||!parent.GetComponentInParent<BlockAuthoring>())throw new InvalidOperationException("Select a block or its child first.");
         var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name="Interior Solid";Undo.RegisterCreatedObjectUndo(go,"Add interior solid");
         go.transform.SetParent(parent,false);go.transform.position=parent.GetComponentInParent<BlockAuthoring>().transform.TransformPoint(new Vector3(4.5f,1,4.5f));
-        go.AddComponent<BlockSolid>();go.GetComponent<Renderer>().sharedMaterial=Resources.Load<Material>("Solid");Selection.activeGameObject=go;
+        go.AddComponent<BlockSolid>();go.GetComponent<Renderer>().sharedMaterial=CoopRenderAssets.Solid;Selection.activeGameObject=go;
     }
 }
 

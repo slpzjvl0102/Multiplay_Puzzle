@@ -31,7 +31,7 @@ public partial class CoopPrototype:MonoBehaviour {
   cam=authoring.roleCamera;
   colors=initialWorld.definitions.Select(d=>d.color).ToArray();
   lookYaw=initialWorld.yaw;lookPitch=initialWorld.pitch;
-  mats=colors.Select(c=>{var m=new Material(Resources.Load<Material>("Solid"));m.color=c;m.SetFloat("_Glossiness",.1f);return m;}).ToArray();lineMat=new Material(Resources.Load<Material>("Line"));
+  mats=colors.Select(c=>{var m=new Material(CoopRenderAssets.Solid);m.color=c;m.SetFloat("_Glossiness",.1f);return m;}).ToArray();lineMat=new Material(Resources.Load<Material>("Line"));
   controller=new GameObject("Explorer body").AddComponent<CharacterController>();controller.transform.SetParent(transform);controller.height=1.7f;controller.radius=.27f;controller.center=Vector3.up*.85f;controller.stepOffset=.3f;controller.skinWidth=.025f;
   ResetWorld(false);if(args.Contains("--host"))StartHost();else if(args.Contains("--join"))StartJoin();
  }
@@ -123,7 +123,7 @@ public partial class CoopPrototype:MonoBehaviour {
   if(mats!=null&&colors.SequenceEqual(next))return;
   if(mats!=null)foreach(var m in mats)Destroy(m);
   colors=next;
-  mats=colors.Select(c=>{var m=new Material(Resources.Load<Material>("Solid"));m.color=c;return m;}).ToArray();
+  mats=colors.Select(c=>{var m=new Material(CoopRenderAssets.Solid);m.color=c;return m;}).ToArray();
  }
  static bool ValidSnapshot(CoopWorld w){
   if(!CoopInventoryRules.Valid(w)||string.IsNullOrWhiteSpace(w.stageRunId)||w.blockIds.Length!=w.positions.Length||!CoopInventoryRules.FitsWire(w))return false;

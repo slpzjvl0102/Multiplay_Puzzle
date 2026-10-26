@@ -48,9 +48,11 @@ public struct Piece {public string solidId;public bool hazard;public SurfaceData
 public static class Geometry {
  public static List<Piece> Build(List<Block> blocks,List<int> order){
   var result=new List<Piece>();
+  var interiors=new Dictionary<int,Box>();
+  foreach(var block in blocks)interiors[block.id]=InteriorBounds(block);
   for(int rank=0;rank<order.Count;rank++){
    Block b=blocks.Find(x=>x.id==order[rank]);
-   var openings=BoundaryOpenings(b,blocks);
+   var openings=BoundaryOpenings(b,blocks,interiors);
    if(b.definition!=null){
     foreach(var solid in b.definition.solids){
      var parts=new List<Box>{solid.box.Move(b.pos)};
@@ -75,22 +77,33 @@ public static class Geometry {
  // An opening is a boundary-surface operation, not a volume intersection.
  // Project its footprint through the authored slab's entire thickness, even
  // when rooms overlap by less than that thickness (or touch exactly).
- static List<Box> BoundaryOpenings(Block block,List<Block> blocks){
+ static List<Box> BoundaryOpenings(Block block,List<Block> blocks,Dictionary<int,Box> interiors){
   var openings=new List<Box>();
   if(block.definition!=null){
    foreach(var solid in block.definition.solids)if(!solid.ignoreOverlap&&solid.face>=0&&solid.face!=2)
-    AddOpenings(openings,solid.box.Move(block.pos),block,blocks,solid.face);
+    AddOpenings(openings,solid.box.Move(block.pos),block,blocks,solid.face,interiors);
   }else for(int face=0;face<6;face++){
    if(face==2)continue;var slab=block.Bounds;int axis=face/2;
    if(face%2==1)slab.min[axis]=slab.max[axis]-.18f;else slab.max[axis]=slab.min[axis]+.18f;
-   AddOpenings(openings,slab,block,blocks,face);
+   AddOpenings(openings,slab,block,blocks,face,interiors);
   }
   return openings;
  }
  // Shell slabs overlap at corners. Apply each opening to every non-floor
  // shell slab so an adjacent wall/ceiling cannot refill the removed volume.
  // Floor and Interior solids retain their independent priority ownership.
- static void AddOpenings(List<Box> openings,Box slab,Block block,List<Block> blocks,int face){
+ static Box InteriorBounds(Block block){
+  var outer=block.Bounds;var inner=outer;
+  if(block.definition==null)return new Box(outer.min+Vector3.one*.18f,outer.max-Vector3.one*.18f);
+  foreach(var solid in block.definition.solids){
+   if(solid.face<0||solid.ignoreOverlap)continue;
+   int axis=solid.face/2;var box=solid.box.Move(block.pos);
+   if(solid.face%2==0&&Mathf.Abs(box.min[axis]-outer.min[axis])<.0001f)inner.min[axis]=Mathf.Max(inner.min[axis],box.max[axis]);
+   if(solid.face%2==1&&Mathf.Abs(box.max[axis]-outer.max[axis])<.0001f)inner.max[axis]=Mathf.Min(inner.max[axis],box.min[axis]);
+  }
+  return inner;
+ }
+ static void AddOpenings(List<Box> openings,Box slab,Block block,List<Block> blocks,int face,Dictionary<int,Box> interiors){
   int axis=face/2;bool high=face%2==1;
   float plane=high?block.Bounds.max[axis]:block.Bounds.min[axis];
   foreach(var other in blocks){
@@ -100,6 +113,13 @@ public static class Geometry {
        cutter.max[axis]>=plane&&cutter.min[axis]<plane-.00001f;
    if(!crosses)continue; // Keep coplanar exterior faces and separated rooms.
    cutter.min=Vector3.Max(cutter.min,slab.min);cutter.max=Vector3.Min(cutter.max,slab.max);
+   // Open only the shared interior footprint. Using the other outer bounds
+   // cuts the corner strips out of both exterior walls, leaving a thickness-wide hole.
+   var ownInterior=interiors[block.id];var otherInterior=interiors[other.id];
+   for(int transverse=0;transverse<3;transverse++)if(transverse!=axis){
+    cutter.min[transverse]=Mathf.Max(cutter.min[transverse],Mathf.Max(ownInterior.min[transverse],otherInterior.min[transverse]));
+    cutter.max[transverse]=Mathf.Min(cutter.max[transverse],Mathf.Min(ownInterior.max[transverse],otherInterior.max[transverse]));
+   }
    cutter.min[axis]=slab.min[axis];cutter.max[axis]=slab.max[axis];
    if(cutter.Size.x>0&&cutter.Size.y>0&&cutter.Size.z>0)openings.Add(cutter);
   }

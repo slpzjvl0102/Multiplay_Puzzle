@@ -16,12 +16,14 @@ public sealed class CoopMapAuthoring : MonoBehaviour {
     public CoopStageRoot[] stages=Array.Empty<CoopStageRoot>();
     public StageGrid grid=new StageGrid();
     public bool emptyInventory;
+    [Tooltip("Scene-based Stages: require a Key before using Exit. Requires exactly one Key attachment and at least one Exit. When Stages is populated, its Stage Definition controls this instead.")]
+    public bool requireKey;
     public CoopUILayoutSettings uiLayout = new CoopUILayoutSettings();
 
     public CoopWorld Capture() {
         if(!roleCamera||!keyLight)throw new InvalidOperationException("Assign role Camera and Light");
         if(stages.Length>0)return CaptureStage(0);
-        var world=CaptureRoot(blocksRoot,playerStart,catalog,null);world.grid=JsonUtility.FromJson<StageGrid>(JsonUtility.ToJson(grid));
+        var world=CaptureRoot(blocksRoot,playerStart,catalog,null,requireKey);world.grid=JsonUtility.FromJson<StageGrid>(JsonUtility.ToJson(grid));
         if(emptyInventory){world.catalog=Array.Empty<InventoryDefinition>();world.inventory=Array.Empty<int>();}
         return world;
     }
@@ -30,7 +32,7 @@ public sealed class CoopMapAuthoring : MonoBehaviour {
         if(index<0||index>=stages.Length||!stages[index])throw new InvalidOperationException("Invalid Stage root");
         var world=stages[index].Capture();world.stageIndex=index;world.stageCount=stages.Length;return world;
     }
-    public static CoopWorld CaptureRoot(Transform root,Transform spawn,CoopBlockCatalog catalog,CoopStageDefinition config){
+    public static CoopWorld CaptureRoot(Transform root,Transform spawn,CoopBlockCatalog catalog,CoopStageDefinition config,bool requireKey=false){
         if(!root||!spawn)throw new InvalidOperationException("Assign Blocks Root and Player Start");
         var sources=root.GetComponentsInChildren<BlockAuthoring>(true).Where(b=>b.enabled&&EnabledBelow(b.transform,root)).ToArray();
         if(sources.Length==0)throw new InvalidOperationException("Stage requires at least one block");
@@ -42,13 +44,13 @@ public sealed class CoopMapAuthoring : MonoBehaviour {
         var inventory=CoopBlockCatalog.CaptureEntries(entries);
         var id=config?config.stageId:"legacy";
         var world=new CoopWorld{stageId=id,stageName=config?config.displayName:"Coop",stageRunId=Guid.NewGuid().ToString("N"),revision=1,
-          grid=config?JsonUtility.FromJson<StageGrid>(JsonUtility.ToJson(config.grid)):new StageGrid(),requireKey=config&&config.requireKey,pingLifetime=config?config.pingLifetime:5,
+          grid=config?JsonUtility.FromJson<StageGrid>(JsonUtility.ToJson(config.grid)):new StageGrid(),requireKey=config?config.requireKey:requireKey,pingLifetime=config?config.pingLifetime:5,
           definitions=definitions,positions=sources.Select(b=>b.transform.position).ToArray(),blockIds=sources.Select((b,i)=>id+"/block/"+i).ToArray(),
           catalog=inventory,inventory=entries.Where(e=>e!=null&&e.enabled).Select(e=>e.initialCount).ToArray(),typeIndices=Enumerable.Repeat(-1,sources.Length).ToArray(),
           order=Enumerable.Range(0,sources.Length).OrderByDescending(i=>definitions[i].priority).ThenBy(i=>i).ToArray(),locked=Array.Empty<int>(),
           body=spawn.position,observer=spawn.position+Vector3.up*1.5f,yaw=spawn.eulerAngles.y,pitch=Mathf.DeltaAngle(0,spawn.eulerAngles.x),lastSupport=-1};
-        if(config&&config.requireKey&&definitions.Sum(d=>d.attachments.Count(a=>a.objective==AttachedObjective.Key))!=1)throw new InvalidOperationException("Stage requires exactly one authored Key");
-        if(config&&config.requireKey&&!definitions.Any(d=>d.attachments.Any(a=>a.objective==AttachedObjective.Exit)))throw new InvalidOperationException("Stage requires an Exit");
+        if(world.requireKey&&definitions.Sum(d=>d.attachments.Count(a=>a.objective==AttachedObjective.Key))!=1)throw new InvalidOperationException("Stage requires exactly one authored Key");
+        if(world.requireKey&&!definitions.Any(d=>d.attachments.Any(a=>a.objective==AttachedObjective.Exit)))throw new InvalidOperationException("Stage requires an Exit");
         if(!CoopInventoryRules.Valid(world)||!CoopInventoryRules.FitsWire(world))throw new InvalidOperationException("Invalid Stage snapshot or transport budget exceeded");
         return world;
     }

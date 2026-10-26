@@ -15,7 +15,7 @@ public static class CoopPrototype2Assets {
  }
  static Material Material(string name,Color color){
   string path=Root+"/Materials/"+name+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);if(m)return m;
-  m=new Material(Resources.Load<Material>("Solid"));m.color=color;AssetDatabase.CreateAsset(m,path);return m;
+  m=new Material(CoopRenderAssets.Solid);m.color=color;AssetDatabase.CreateAsset(m,path);return m;
  }
  static GameObject Prefab(string name,Func<GameObject> create){
   string path=Root+"/Prefabs/"+name+".prefab";var p=AssetDatabase.LoadAssetAtPath<GameObject>(path);if(p)return p;

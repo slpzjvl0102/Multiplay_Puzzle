@@ -12,4 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a97d129fdd2e5294296fd879b4aa1a59, type: 3}
   m_Name: Prototype_Catalog
   m_EditorClassIdentifier: Assembly-CSharp::PriorityVolumes.CoopBlockCatalog
-  entries: []
+  entries:
+  - displayName: Bridge
+    definitionId: 5312597115cc40018f7ff6579e3939d9
+    enabled: 1
+    prefab: {fileID: 4240389823339220525, guid: 9444a797669fea142a730d47cf33fadf, type: 3}
+    color: {r: 0, g: 0, b: 0, a: 0}
+    initialCount: 1

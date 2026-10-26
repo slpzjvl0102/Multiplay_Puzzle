@@ -11,6 +11,11 @@ public partial class CoopPrototype {
   bool ui=OverUI();
   if(Input.GetKeyDown(KeyCode.Escape)){HandleEscape();return;}
   bool typing=!string.IsNullOrEmpty(focused)&&focused.StartsWith("position-");
+  bool shortcut=Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl)||Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt);
+  PanHostCamera(new Vector2((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),
+      (Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0)),
+      Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift),Time.unscaledDeltaTime,
+      ui||typing||dragging||HasPreview||shortcut);
   if(!ui&&!dragging){
    if(Input.GetMouseButton(1)&&!pointerCapture.Blocked(1)){yaw+=Input.GetAxis("Mouse X")*3;pitch=Mathf.Clamp(pitch-Input.GetAxis("Mouse Y")*3,12,85);}
    if(Input.GetMouseButton(2)&&!pointerCapture.Blocked(2))focus+=(-cam.transform.right*Input.GetAxis("Mouse X")-cam.transform.up*Input.GetAxis("Mouse Y"))*.3f;
@@ -58,6 +63,11 @@ public partial class CoopPrototype {
     MoveGroup(Vector3.up*(wheel*(state.grid.enabled?state.grid.step:WheelMeters*(Input.GetKey(KeyCode.LeftAlt)?.1f:1))),false);
    }
   }
+ }
+ void PanHostCamera(Vector2 input,bool fast,float dt,bool blocked){
+  if(blocked||!host||!started||SceneLoading||dt<=0)return;
+  var direction=Quaternion.Euler(0,yaw,0)*new Vector3(input.x,0,input.y);
+  focus+=Vector3.ClampMagnitude(direction,1)*(fast?25f:10f)*dt;
  }
 }
 }

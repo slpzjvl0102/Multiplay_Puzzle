@@ -31,7 +31,7 @@ public partial class CoopPrototype {
    Panel(layout.status,new Color(.035f,.055f,.08f,.88f));
    Text(layout.status.x+12,layout.status.y+10,layout.status.width-24,state.stagePhase+" · "+(host?EditReason:"탐색자")+"  |  "+(BodyPenetrates()?"몸 관통 · OFF 불가":"몸 관통 없음")+"  |  "+notice,small);
    Panel(layout.footer,new Color(.035f,.055f,.08f,.8f));
-   Text(layout.footer.x+12,layout.footer.y+10,layout.footer.width-24,host?"World: 좌드래그 XZ / 휠 Y / Alt 미세 이동 · 선택 없으면 휠 Zoom · Esc: Preview 취소 → 세부창 닫기 → 선택 해제":"Esc 커서 해제 · WASD 이동 · G Ping · F 사진 공유 · 사진에는 게임 화면만 포함됩니다",small);
+   Text(layout.footer.x+12,layout.footer.y+10,layout.footer.width-24,host?"카메라 WASD / Shift 빠르게 / 우드래그 회전 · 블럭 좌드래그 XZ / 휠 Y · 선택 없으면 휠 Zoom · Esc 취소":"Esc 커서 해제 · WASD 이동 · G Ping · F 사진 공유 · 사진에는 게임 화면만 포함됩니다",small);
    DrawPing();DrawPhoto(layout.photo);focused=GUI.GetNameOfFocusedControl();
   }finally{GUI.matrix=oldMatrix;}
  }

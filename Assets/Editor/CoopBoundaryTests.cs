@@ -37,7 +37,8 @@ public static class CoopBoundaryTests {
   floor.definition.solids[0].face=-1;result=Geometry.Build(new List<Block>{floor,partial},new List<int>{0,1});
   Check(Mathf.Abs(result.Where(p=>p.owner==0).Sum(p=>p.box.Volume)-.18f*81)<.001f,"Interior solids keep volume priority clipping");
   var demo=Geometry.Build(new List<Block>{new Block(0,Vector3.zero),new Block(1,new Vector3(8.982f,0,0))},new List<int>{0,1});
-  Check(!demo.Any(p=>p.owner==0&&p.face==1),"Legacy geometry uses same boundary opening rule");
+  Check(!demo.Any(p=>p.owner==0&&p.face==1&&p.box.Contains(new Vector3(8.91f,2,1))),"Legacy geometry opens the shared interior");
+  Check(demo.Any(p=>p.box.Contains(new Vector3(8.91f,2,.09f))),"Legacy exterior corner stays sealed beside the opening");
   const string snapshot="work/clipping-investigation/reported-world.json";
   if(File.Exists(snapshot)){
    var w=JsonUtility.FromJson<CoopWorld>(File.ReadAllText(snapshot));

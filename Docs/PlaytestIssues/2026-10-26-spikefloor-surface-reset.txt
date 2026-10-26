@@ -1,0 +1,16 @@
+[2026-10-26] 플레이 테스트 요구사항: SpikeFloor 일반 바닥 접촉 시 Reset
+상태: 사용자 의도 확인 완료. 플레이 테스트 종료 후 수정·검증 예정. 현재 코드 수정 보류.
+
+현재 관찰:
+- 가시가 아닌 SpikeFloor의 일반 바닥에 닿으면 Reset되지 않음.
+사용자가 확인한 기대 동작:
+- 가시뿐 아니라 SpikeFloor의 일반 바닥에 접촉해도 Stage Reset되어야 함.
+- 가시 접촉 판정 자체가 실패했다는 보고와는 구분됨.
+
+후속 작업:
+- SpikeFloor에서 일반 바닥을 담당하는 BlockSolid에도 위험 판정이 적용되도록 검토.
+- 독립 SpikeFloor와 SpikeBlock 내부 SpikeFloor 모두 확인.
+- 겹침으로 제거되거나 다른 블럭으로 덮인 부분에서는 기존 우선순위에 따른 최종 Collider 기준을 유지.
+- 가시 접촉, 일반 바닥 접촉, 제거된 위험 영역, Control ON/OFF 조건을 검증.
+
+수정 결과: 원본 SpikeFloor의 Floor에 SpikeHazard(Lethal)를 추가하여 내부 인스턴스에도 상속됩니다. 가시 없이 평평한 바닥만 접촉한 경우의 위험 감지, Control OFF Stage Reset, ON에서 Reset 억제, 우선순위로 덮인 영역의 위험 Collider 제거를 실제 Play Mode에서 확인했습니다.
