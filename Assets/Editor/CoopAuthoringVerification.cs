@@ -72,12 +72,12 @@ public static class CoopAuthoringVerification {
             Check(received!=null&&Signature(received)==Signature(expected),"Actual TCP transmits edited dimensions, solids and priority");
         }
     }
-    static string FileSignature()=>string.Join("|",Directory.GetFiles("Assets/Prefabs/Blocks","*.prefab").OrderBy(p=>p).Concat(new[]{"Assets/Coop.unity"}).Select(p=>p+":"+Convert.ToBase64String(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p)))));
+    static string FileSignature()=>string.Join("|",Directory.GetFiles("Assets/Prefabs/Blocks","*.prefab").OrderBy(p=>p).Concat(new[]{"Assets/Stage01.unity"}).Select(p=>p+":"+Convert.ToBase64String(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p)))));
     [MenuItem("Coop/Tests/Build Verification Player")]
     public static void BuildVerificationPlayer(){
         if(EditorApplication.isPlaying)throw new InvalidOperationException("Stop Play Mode first.");
         Directory.CreateDirectory("work/AuthoringVerificationPlayer");
-        var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{"Assets/Coop.unity"},locationPathName="work/AuthoringVerificationPlayer/Coop.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.Development});
+        var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{"Assets/Stage01.unity"},locationPathName="work/AuthoringVerificationPlayer/Coop.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.Development});
         File.WriteAllText("Verification/authoring-build.txt",result.summary.result+" errors="+result.summary.totalErrors);
         if(result.summary.result!=BuildResult.Succeeded)throw new BuildFailedException("Verification player build failed.");
     }
@@ -124,7 +124,7 @@ public sealed class CoopMapBuildValidation:IProcessSceneWithReport {
     public void OnProcessScene(Scene scene,BuildReport report){
         if(report==null)return;
         var maps=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<CoopMapAuthoring>()).ToArray();
-        if(scene.path=="Assets/Coop.unity"&&maps.Length!=1)throw new BuildFailedException("Coop scene requires one authored map.");
+        if(scene.path=="Assets/Stage01.unity"&&maps.Length!=1)throw new BuildFailedException("Stage01 scene requires one authored map.");
         foreach(var map in maps)try{map.Capture();}catch(Exception e){throw new BuildFailedException(e.Message);}
     }
 }

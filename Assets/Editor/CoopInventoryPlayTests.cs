@@ -18,7 +18,7 @@ public static class CoopInventoryPlayTests {
  static double deadline;
  static CoopInventoryPlayTests(){EditorApplication.playModeStateChanged+=Changed;}
  static void Check(bool ok,string name){if(!ok)throw new Exception("FAIL "+name);File.AppendAllText(Report,"PASS "+name+"\n");}
- static string Files()=>string.Join("|",Directory.GetFiles("Assets/Prefabs/Blocks","*.prefab").Concat(new[]{"Assets/Coop.unity"}).Select(p=>p+Convert.ToBase64String(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p)))));
+ static string Files()=>string.Join("|",Directory.GetFiles("Assets/Prefabs/Blocks","*.prefab").Concat(new[]{"Assets/Stage01.unity"}).Select(p=>p+Convert.ToBase64String(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p)))));
  static string SceneState()=>string.Join("|",SceneManager.GetActiveScene().GetRootGameObjects().Select(g=>EditorJsonUtility.ToJson(g.transform)))+SceneManager.GetActiveScene().isDirty;
  [MenuItem("Coop/Tests/Inventory Play Stop (isolated)")]
  public static void Run(){

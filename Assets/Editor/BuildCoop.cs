@@ -1,4 +1,4 @@
-﻿using UnityEditor;
+using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -8,7 +8,7 @@ public static class BuildCoop {
  PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone,ScriptingImplementation.Mono2x);
  if(EditorApplication.isPlaying)throw new System.InvalidOperationException("Stop Play Mode before building.");
  EditorSceneManager.SaveOpenScenes();
- if(!File.Exists("Assets/Coop.unity"))throw new System.IO.FileNotFoundException("Author the Coop scene before building.");
+ if(!File.Exists("Assets/Stage01.unity"))throw new System.IO.FileNotFoundException("Author the Stage01 scene before building.");
  Directory.CreateDirectory("../Deliverables/Windows-Coop-MouseXZ");
- var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{"Assets/Coop.unity"},locationPathName="../Deliverables/Windows-Coop-MouseXZ/PriorityVolumesCoop.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});File.WriteAllText("../Deliverables/coop-mouse-build-result.txt",result.summary.result+" errors="+result.summary.totalErrors);if(result.summary.result!=BuildResult.Succeeded)throw new System.Exception("Build failed");}
+ var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{"Assets/Stage01.unity"},locationPathName="../Deliverables/Windows-Coop-MouseXZ/PriorityVolumesCoop.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});File.WriteAllText("../Deliverables/coop-mouse-build-result.txt",result.summary.result+" errors="+result.summary.totalErrors);if(result.summary.result!=BuildResult.Succeeded)throw new System.Exception("Build failed");}
 }

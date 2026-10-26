@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 namespace PriorityVolumes {
 [Serializable] public sealed class StageSceneEntry {
  public string stageId,displayName;
- [Tooltip("Scene asset path included in Build Profiles, e.g. Assets/Coop.unity")]
+ [Tooltip("Scene asset path included in Build Profiles, e.g. Assets/Stage01.unity")]
  public string scenePath;
 }
 

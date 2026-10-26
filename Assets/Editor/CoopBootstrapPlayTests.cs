@@ -13,7 +13,7 @@ public static class CoopBootstrapPlayTests {
  static double deadline;
  static CoopBootstrapPlayTests(){EditorApplication.playModeStateChanged+=Changed;}
  static void Check(bool ok,string text){File.AppendAllText(Report,(ok?"PASS ":"FAIL ")+text+"\n");if(!ok)throw new Exception(text);}
- static string Digest()=>string.Join("|",Directory.GetFiles("Assets/Prefabs","*.prefab",SearchOption.AllDirectories).Concat(Directory.GetFiles("Assets/Prototype2","*.prefab",SearchOption.AllDirectories)).Concat(new[]{"Assets/Coop.unity"}).Select(p=>p+Convert.ToBase64String(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p)))));
+ static string Digest()=>string.Join("|",Directory.GetFiles("Assets/Prefabs","*.prefab",SearchOption.AllDirectories).Concat(Directory.GetFiles("Assets/Prototype2","*.prefab",SearchOption.AllDirectories)).Concat(new[]{"Assets/Stage01.unity"}).Select(p=>p+Convert.ToBase64String(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p)))));
  [MenuItem("Coop/Bootstrap/Verify Production Play Stop")]
  public static void Run(){
   if(EditorApplication.isPlaying||SceneManager.GetActiveScene().isDirty)throw new InvalidOperationException("Run with a saved Scene and Play stopped");
@@ -37,7 +37,7 @@ public static class CoopBootstrapPlayTests {
   if((!manager||!manager.Runtime||manager.Transitioning)&&EditorApplication.timeSinceStartup<deadline)return;
   EditorApplication.update-=Verify;
   try{Check(manager&&manager.Runtime&&!manager.Transitioning,"Production Bootstrap initializes session runtime");
-   Check(manager.CurrentScene.path=="Assets/Coop.unity"&&manager.CurrentScene.isLoaded,"Existing Coop Scene loaded as first Stage");
+   Check(manager.CurrentScene.path=="Assets/Stage01.unity"&&manager.CurrentScene.isLoaded,"Stage01 Scene loaded as first Stage");
    Check(SceneManager.sceneCount==2&&SceneManager.GetSceneByPath(CoopBootstrapSetup.Bootstrap).isLoaded,"Only Bootstrap and production Stage are loaded");
    Check(SceneManager.GetActiveScene()==manager.CurrentScene,"Stage is active Scene for Lighting");
    Check(UnityEngine.Object.FindObjectsByType<CoopPrototype>(FindObjectsSortMode.None).Length==1,"Authoring Start does not create duplicate runtime");

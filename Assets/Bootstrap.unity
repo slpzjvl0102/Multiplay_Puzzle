@@ -363,8 +363,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PriorityVolumes.GameSessionManager
   stages:
   - stageId: coop
-    displayName: Coop
-    scenePath: Assets/Coop.unity
+    displayName: Stage01
+    scenePath: Assets/Stage01.unity
   loadingPresentation: {fileID: 181777938}
 --- !u!4 &2092591339
 Transform:

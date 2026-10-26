@@ -23,7 +23,7 @@ public static class CoopBootstrapSetup {
    var original=SceneManager.GetActiveScene();var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
    try{
     var g=new GameObject("GameSessionManager");SceneManager.MoveGameObjectToScene(g,scene);var m=g.AddComponent<GameSessionManager>();
-    m.stages=new[]{new StageSceneEntry{stageId="coop",displayName="Coop",scenePath="Assets/Coop.unity"}};
+    m.stages=new[]{new StageSceneEntry{stageId="coop",displayName="Stage01",scenePath="Assets/Stage01.unity"}};
     m.loadingPresentation=new GameObject("Loading Camera and Light");m.loadingPresentation.transform.SetParent(g.transform,false);
     var camera=new GameObject("Loading Camera").AddComponent<Camera>();camera.transform.SetParent(m.loadingPresentation.transform,false);camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.black;
     var light=new GameObject("Loading Light").AddComponent<Light>();light.transform.SetParent(m.loadingPresentation.transform,false);light.type=LightType.Directional;
@@ -31,7 +31,7 @@ public static class CoopBootstrapSetup {
    }finally{EditorSceneManager.CloseScene(scene,true);SceneManager.SetActiveScene(original);}
   }
   var existing=EditorBuildSettings.scenes.Where(s=>s.path!=Bootstrap).ToList();
-  if(!existing.Any(s=>s.path=="Assets/Coop.unity"))existing.Add(new EditorBuildSettingsScene("Assets/Coop.unity",true));
+  if(!existing.Any(s=>s.path=="Assets/Stage01.unity"))existing.Add(new EditorBuildSettingsScene("Assets/Stage01.unity",true));
   existing.Insert(0,new EditorBuildSettingsScene(Bootstrap,true));EditorBuildSettings.scenes=existing.ToArray();
  }
  [MenuItem("Coop/Bootstrap/Build Isolated Network Verification Player")]

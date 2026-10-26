@@ -6,7 +6,7 @@ Unity 6000.3.10f1 기반 2인 협동 prototype입니다. Host는 블럭 배치�
 
 1. 저장소를 clone하고 Unity Hub에서 프로젝트 폴더를 추가합니다.
 2. Unity 6000.3.10f1로 열고 Package import가 끝날 때까지 기다립니다. Unity MCP의 Git dependency를 받으려면 Git과 인터넷 연결이 필요합니다.
-3. `Assets/Coop.unity`를 열어 Play합니다.
+3. `Assets/Bootstrap.unity`를 열어 Play합니다. 맵 편집은 `Assets/Stage01.unity`에서 진행합니다.
 4. 두 실행 instance에서 각각 Host와 Join을 선택합니다. 같은 PC에서는 `127.0.0.1`, 기본 TCP 포트는 `27841`입니다.
 
 ## Editor에서 맵 제작
@@ -70,7 +70,7 @@ Prefab GUID와 자식 구조를 유지했고, 이전 사용자 제작 block의 �
 
 ## Prototype 2 최초 제작 안내 — 2026-10-22
 
-첨부 Implementation Prompt를 적용했습니다. **완성된 사용자 Stage는 제작하지 않았습니다.** 기존 `Assets/Coop.unity`, 기존 Block Prefab, `_Recovery` Scene은 작업 시작 Backup과 byte 단위로 동일합니다. 새 Stage 배열은 사용자가 제작 후 연결합니다. 기존 단일 맵은 Stages를 비워 둔 상태로 계속 실행됩니다.
+첨부 Implementation Prompt를 적용했습니다. **완성된 사용자 Stage는 제작하지 않았습니다.** 기존 `Assets/Stage01.unity`, 기존 Block Prefab, `_Recovery` Scene은 작업 시작 Backup과 byte 단위로 동일합니다. 새 Stage 배열은 사용자가 제작 후 연결합니다. 기존 단일 맵은 Stages를 비워 둔 상태로 계속 실행됩니다.
 
 ### 새 Prefab과 config
 
@@ -139,9 +139,9 @@ Backup: `work/prototype2-backup-20261022/`에 작업 시작 당시 Assets(.meta 
 
 ## Bootstrap와 Stage Scene — 2026-10-25
 
-시작 Scene은 `Assets/Bootstrap.unity`입니다. 이 Scene의 `GameSessionManager`가 Singleton으로 TCP session을 소유하며, Bootstrap은 Play session 동안 유지됩니다. 기존 `Assets/Coop.unity`를 첫 Stage로 연결했습니다. Stage01 복사본이나 빈 Stage02/03 Scene은 생성하지 않았습니다.
+시작 Scene은 `Assets/Bootstrap.unity`입니다. 이 Scene의 `GameSessionManager`가 Singleton으로 TCP session을 소유하며, Bootstrap은 Play session 동안 유지됩니다. 기존 `Assets/Stage01.unity`를 첫 Stage로 연결했습니다. Stage01 복사본이나 빈 Stage02/03 Scene은 생성하지 않았습니다.
 
-- `GameSessionManager.Stages`에 **Stage Id(고유)**, Display Name, Scene Path를 순서대로 지정합니다. 예: `Assets/Coop.unity`. 필요한 Stage Scene을 직접 제작한 뒤 목록에 추가하고 Build Profiles의 Scene List에도 등록하세요. Bootstrap을 Scene List 첫 항목으로 둡니다.
+- `GameSessionManager.Stages`에 **Stage Id(고유)**, Display Name, Scene Path를 순서대로 지정합니다. 예: `Assets/Stage01.unity`. 필요한 Stage Scene을 직접 제작한 뒤 목록에 추가하고 Build Profiles의 Scene List에도 등록하세요. Bootstrap을 Scene List 첫 항목으로 둡니다.
 - 각 Stage Scene에는 `CoopMapAuthoring` 하나와 해당 Scene의 Blocks Root, Player Start, Role Camera, Key Light를 둡니다. 새 Scene별 제작에는 `CoopMapAuthoring.Stages`를 비워 두고 해당 Scene의 맵을 사용하면 됩니다. 기존 StageRoot 방식도 이전 테스트/맵 호환용으로 유지됩니다.
 - Bootstrap을 열고 Play하면 첫 Stage를 Additive로 로드합니다. **미저장 맵으로 테스트하려면 현재 맵 Scene을 유지한 채 Bootstrap을 Additive로 열고 Play**하세요. 이미 로드된 첫 Stage Scene을 재사용합니다. 단일 Stage Scene만 Play하는 기존 방식은 standalone 호환 모드이며 Bootstrap session 전환을 사용하지 않습니다.
 - Scene 전환 시 Host가 transition ID/sequence와 Stage index/ID를 보냅니다. 양쪽 로딩과 Join의 Ready가 확인될 때까지 이동·배치·상호작용을 잠급니다. Host snapshot 적용 후 재개하며, 이전 Scene은 해제합니다. Stage Scene을 active Scene으로 지정해 해당 Scene의 Lighting 설정을 사용합니다.
@@ -160,3 +160,5 @@ Backup: `work/prototype2-backup-20261022/`에 작업 시작 당시 Assets(.meta 
 Bootstrap 최종 검증 결과: Compile/Windows Development Build PASS(errors=0), 두 Player TCP 35 checks PASS, 실제 Bootstrap→Coop Play/Stop 9 checks PASS, 기존 Prototype2 Editor 35/Inventory 57 checks PASS. `Verification/bootstrap-two-player.txt`, `bootstrap-play.txt`, `bootstrap-build.txt`, `bootstrap-file-manifest.json`에 기록했습니다. 두 Player에서는 Singleton 중복 방지, Scene 교체 시 TCP/Player identity 유지, geometry hash 일치, Camera 재연결, 기존 Exit 완료, 현재 Stage Reset, Screenshot 재접속 복원, 오래된 packet 무시, 없는 Scene 실패 및 Retry를 확인했습니다. 전환 도중 실제 회선 단절/다른 PC LAN/장시간 stress는 별도 미검증입니다.
 
 현재 맵의 Block B가 Block A 아래에 있던 계층은 사용자 승인에 따라 Blocks Root의 형제로 정리했으며, A/B/C 순서와 world 위치·크기는 유지했습니다. 작업 전 디스크상의 Coop Scene과 동일한 정상 계층으로 복원했습니다. 새로 추가한 Scene 파일은 Bootstrap 하나뿐입니다.
+
+2026-10-26: 기존 Coop Scene을 Stage01로 이름 변경했습니다. Scene 내용과 .meta GUID는 유지하고 Bootstrap Stage 경로, Display Name, Build 설정과 검증 코드 참조를 갱신했습니다. 기존 Stage Id(coop)는 안정적인 식별자로 유지합니다.
