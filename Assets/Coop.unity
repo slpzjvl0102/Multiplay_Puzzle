@@ -397,6 +397,20 @@ MonoBehaviour:
   playerStart: {fileID: 1220555094}
   roleCamera: {fileID: 1182333792}
   keyLight: {fileID: 1709788364}
+  catalog: {fileID: 11400000, guid: 76734c4dba602c24f8cd998408c8f0a3, type: 2}
+  stages: []
+  grid:
+    enabled: 1
+    step: 1
+    origin: {x: 0, y: 0, z: 0}
+    minimum: {x: -1000, y: -1000, z: -1000}
+    maximum: {x: 1000, y: 1000, z: 1000}
+  emptyInventory: 0
+  uiLayout:
+    inventorySize: {x: 1880, y: 160}
+    inventoryOffset: {x: 0, y: 66}
+    padding: 12
+    backgroundAlpha: 0.4
 --- !u!4 &2136208148
 Transform:
   m_ObjectHideFlags: 0

@@ -33,3 +33,130 @@ Unity 6000.3.10f1 기반 2인 협동 prototype입니다. Host는 블럭 배치�
 `Assets`와 `.meta`, `Packages`, `ProjectSettings`를 version control에 포함합니다. Unity cache, build, 개인 설정과 검증 결과는 제외합니다.
 
 기존 게임 조작과 prototype 규칙은 [README-KO.md](README-KO.md)를 참고하세요. 해당 문서의 배포 경로와 과거 검증 기록은 이전 작업 기준이며, 현재 제작 구조는 이 문서를 기준으로 합니다.
+
+## Host Inventory와 Toolbar
+
+- `CoopMapAuthoring.Catalog`에 `CoopBlockCatalog` Asset을 연결합니다. 미지정 시 `Resources/DefaultBlockCatalog`를 사용합니다. 기본 A/B/C 수량은 각각 3이며 Scene의 기존 배치는 차감하지 않습니다.
+- Project의 `Create > Coop > Block Catalog`로 Catalog를 만들고 Entries에 Display Name, Color, BlockAuthoring Prefab, Initial Count를 지정합니다. 등록만으로 새 종류를 사용할 수 있습니다. Prefab root가 비활성이어도 캡처하며, 의도적으로 비활성화한 자식은 제외합니다.
+- `CoopMapAuthoring.Ui Layout`에서 Inventory Size, Inventory Offset, Padding, Background Alpha를 조정합니다. 수치는 1920×1080 기준이며 화면에 맞게 제한됩니다. 기본 배경 alpha는 0.4이고 텍스트·색상에는 적용되지 않습니다.
+- Host Inventory는 Control OFF와 연결 해제 중에도 조회·스크롤할 수 있습니다. 배치는 연결된 Host의 Control ON에서만 가능합니다. 항목 선택 → 외곽선 Preview → World 좌클릭으로 확정하며, 마우스 XZ/휠 Y는 Stage Grid를 사용합니다(기본 20 units, Enabled로 해제 가능). Preview는 충돌·기믹·네트워크·Undo에 참여하지 않습니다.
+- Esc는 Preview 취소 → Popover 닫기 → 선택 해제 순서입니다. Control OFF, 연결 해제, Reset도 Preview를 취소합니다. 취소는 재고를 차감하지 않습니다.
+- 상단 Toolbar의 배치 목록/XYZ/Priority에서 기존 선택·Shift 다중 선택·좌표 편집·우선순위 기능을 사용합니다. 신규 ID는 배열 끝에 append하며 Priority 목록의 끝은 **최저 우선순위**입니다.
+- 확정 한 번은 Undo 한 번으로 제거되고 재고가 복구됩니다. Redo는 같은 ID와 재고를 복원합니다. 몸 위치·현재 Control·잠금은 history로 되돌리지 않습니다. Reset은 Play 시작 Scene과 초기 재고를 복구합니다.
+- 최대 128개와 TCP 4 MiB 한도를 검사하며 Snapshot에는 향후 상태 변화용 64 KiB 여유를 둡니다. 실패한 배치는 부분 적용하거나 재고를 차감하지 않습니다. Host/Join 모두 이 버전의 Player를 사용하세요.
+
+## 격리된 Inventory 검증
+
+Runtime 렌더링도 `state.order`를 따릅니다. 하위 블럭의 외곽선은 상위 블럭의 닫힌 영역에서 잘라 동일 경계에 중복 표시하지 않습니다. Solid Material은 opaque Render Queue 안에서 상위 Priority를 나중에 그리며, 기존 Depth Test/Write는 유지합니다. 동일 위치·크기의 블럭에서는 상위 블럭만 표시됩니다. 원본 Prefab을 편집하는 Scene view는 이 Runtime 결과와 별개입니다. `Coop > Tests > Render Priority (isolated)`와 격리 Play/Stop 검사에서 검증할 수 있습니다.
+
+벽 연결면은 겹치는 면의 footprint를 해당 BlockSolid 두께 전체에 투영해 제거합니다. 따라서 벽 두께보다 얕게 겹치거나 정확히 맞닿아도 얇은 벽 조각이 남지 않습니다. 떨어진 방과 같은 평면의 외벽은 유지하며, Floor/Interior의 Priority clipping 기준은 그대로입니다. `Coop > Tests > Boundary Thickness (isolated)`에서 방향·두께·겹침 깊이·Priority·부분 개구부 회귀 검사를 실행할 수 있습니다.
+
+- `Coop > Tests > Inventory State and Layout (isolated)`: 별도 Fixture에서 상태·직렬화·한도·입력 영역 검사. 사용자 Scene을 생성기로 덮어쓰지 않습니다.
+- `Coop > Tests > Inventory Play Stop (isolated)`: `playModeStartScene`으로 Fixture만 Play하고 원래 Scene으로 복귀합니다. Preview·fragment 정리와 Scene/Prefab 보존을 검사합니다.
+- `Coop > Tests > Build Isolated Inventory Player`: Fixture만 `work/InventoryVerificationPlayer/Coop.exe`로 Build합니다. 기존 배포 파일을 교체하지 않습니다. Unity가 미저장 Scene 저장 여부를 물으면 제작 상태를 먼저 확인하세요.
+- 해당 테스트 Player 두 개를 `--host --verify-inventory --port 27965`와 `--join 127.0.0.1 --verify-inventory --port 27965`로 실행합니다. 결과는 테스트 Player 폴더의 `Verification`에 생성됩니다. 기존 `--verify-coop` 좌표 기반 검사는 이 Fixture에서만 실행하세요.
+- 2026-10-19: 상태/Layout 57개, 실제 두 Player Inventory/TCP 54개, 기존 협동 규칙 51개, 격리 Play/Stop 12개 통과. 실제 UI 입력에서 빠른 UI→World 드래그 누수를 수정하고 재검증했습니다. 다른 PC의 LAN, 장시간/대규모 성능은 미검증입니다.
+
+
+## 현재 제작 크기 — 2026-10-22 변경
+
+Snap 기본값과 Stage1~3 config, 현재 Coop Scene의 Grid Step을 **1 unit**로 변경했습니다. `Assets/Prototype2/Prefabs`의 block 5개 및 `Assets/Prefabs/Blocks`의 block 4개는 **2×2×2 units**입니다. 플레이어 height=1.7/radius=0.27은 유지합니다. 새 기본 Floor/Wall 두께는 0.1이며 DoorRoom은 바닥 위 유효 높이 1.85, 폭 0.9입니다. Key/Exit와 StageRoot는 block이 아니므로 정육면체 변환에서 제외합니다. Scene instance의 기존 위치 및 개별 scale override는 그대로이므로, 기존 맵 간격/내부 Puzzle은 새 크기에 맞춰 다시 배치해야 합니다.
+
+`Changed_BlockA`의 Ceiling은 변경 전부터 volume 밖(Y 9.06~9.24)에 있어 Capture가 실패하는 상태였으므로, 축소 시 cube 상단 안쪽으로 맞췄습니다.
+
+Prefab GUID와 자식 구조를 유지했고, 이전 사용자 제작 block의 내부는 축별 비율로 축소했습니다. 따라서 기존 stair/obstacle 배치는 작은 room에서 재조정이 필요할 수 있습니다. 새 기본 block은 1-unit Connection Anchor를 사용합니다. `Coop > Prototype 2 > Verify Compact Block Dimensions`에서 치수 검사를 다시 실행할 수 있습니다.
+
+기존 20-unit 자동 검증은 `Assets/Tests/LegacyScale` 복사본에 고정했습니다. 검증 Player는 이 이전 크기의 fixture이므로 **새 크기 직접 테스트에는 현재 제작 Scene을 별도 Build**하세요. 이번 변경 전 Backup은 `work/compact-blocks-backup-20261022`에 있습니다. 아래 Prototype 2 최초 검증 기록의 20-unit/40×6×40 수치는 이전 fixture 기준입니다.
+
+## Prototype 2 최초 제작 안내 — 2026-10-22
+
+첨부 Implementation Prompt를 적용했습니다. **완성된 사용자 Stage는 제작하지 않았습니다.** 기존 `Assets/Coop.unity`, 기존 Block Prefab, `_Recovery` Scene은 작업 시작 Backup과 byte 단위로 동일합니다. 새 Stage 배열은 사용자가 제작 후 연결합니다. 기존 단일 맵은 Stages를 비워 둔 상태로 계속 실행됩니다.
+
+### 새 Prefab과 config
+
+| 경로 (`Assets/Prototype2/` 기준) | 용도 |
+|---|---|
+| `Prefabs/BasicRoom.prefab` | Floor 및 사방 Boundary Wall을 가진 기본 room |
+| `Prefabs/DoorRoom.prefab` | 폭 2 / 높이 3인 작은 출입구가 있는 room |
+| `Prefabs/BridgeFloor.prefab` | 벽 없는 bridge/floor block |
+| `Prefabs/SpikeFloor.prefab` | 잘린 결과 Collider에만 hazard가 남는 box spike floor |
+| `Prefabs/IceFloor.prefab` | SurfaceMotion + Ice Profile이 있는 floor block |
+| `Prefabs/Key.prefab`, `Prefabs/Exit.prefab` | BlockAttachment와 OverlapPolicy를 가진 재사용 목표 |
+| `Prefabs/StageRoot.prefab` | 비어 있는 Blocks와 Player Start 제작 container |
+| `Config/Stage1.asset` ~ `Stage3.asset` | 서로 다른 Stage ID, Grid, Inventory 설정 |
+| `Config/BasicCatalog.asset` | finite stock 기본 block 목록 |
+| `Config/Ice.asset` | steering 0.2, braking 0.1, acceleration/maxSpeed 1 |
+
+Block volume은 40×6×40이며 pivot 기준 XZ ±20, Y 0~6입니다. Floor/Wall 두께는 0.18입니다. Connection Anchors는 pivot에서 X/Z 방향으로 20 units에 있으며 이 간격으로 배치하면 두 block은 20 units 겹칩니다. Character와 Camera는 확대하지 않았습니다. Door 크기는 기존 Character가 통과할 수 있는 별도 치수입니다. 모든 solid는 axis-aligned Box이며 회전은 0, scale은 양수만 지원합니다. Spike는 clipping과 hazard가 정확히 일치하도록 box로 구성했습니다.
+
+### Inspector에서 조립하는 순서
+
+1. 기존 Coop Map 아래에 `StageRoot.prefab` instance 3개를 놓고 각 `Definition`에 Stage1/2/3 config를 연결합니다. 각 Stage의 `Blocks Root` 아래에 room/floor Prefab을 배치합니다. 서로 다른 Stage는 같은 world 좌표를 사용해도 됩니다. 각 `Player Start`를 유효한 Floor 위에 배치합니다(기본 Floor에서는 Y 약 0.2).
+2. 각 Stage에 Key **한 개**와 Exit를 block의 자식으로 넣습니다. BlockAttachment의 Prefab Id는 Key=`key`, Exit=`exit`, Object Id는 같은 block 내에서 고유하게 지정합니다. Transform local pose와 block 소유권은 Capture에서 고정됩니다. Ignore Overlap Suppression을 끄면 높은 Priority block에 가려진 목표가 비활성화됩니다. 켜도 수집, Stage 완료, 명시적 inactive는 무시하지 않습니다.
+3. `CoopMapAuthoring.Stages`에 StageRoot 세 개를 진행 순서대로 연결합니다. 기존 Role Camera/Key Light를 그대로 사용합니다. `Stages`가 비어 있으면 기존 Blocks Root/Player Start/Catalog 경로로 실행됩니다. 빈 StageRoot는 완성 맵이 아니므로 block/Key/Exit를 넣기 전에는 validation 오류가 정상입니다.
+4. Stage config의 `Grid`에서 Enabled, Step(기본 **20**), Origin, Minimum/Maximum을 설정합니다. 범위는 block 전체 bounds가 아닌 **pivot 위치 제한**입니다. 로드 시 기존 위치를 변경하지 않고, 배치/이동할 때만 절대 좌표를 quantize합니다. 다중 선택은 active pivot 기준으로 Snap하고 나머지 offset을 유지합니다. ±half-step은 origin에서 멀어지는 방향으로 처리합니다.
+5. Inventory Mode는 `DefaultCatalog`(Catalog 미지정이면 기존 Resources fallback), `OverrideEntries`(Stage별 Entries), `Empty`(의도적인 빈 재고) 중 선택합니다. Entry의 Enabled, Prefab, Initial Count, Definition Id를 설정합니다. ID는 표시 이름과 별개이며 한번 발급한 뒤 유지하세요. 새 항목은 Inspector에서 ID가 발급됩니다. 기존 DefaultBlockCatalog에도 ID/Enabled를 저장했습니다. Runtime 수량은 asset에 기록하지 않습니다.
+6. 일반 Floor의 BlockSolid와 같은 Object에 `SurfaceMotion`을 붙여 Profile을 연결할 수 있습니다. `Config/Ice.asset`에서 steering과 braking을 각각 조정합니다. maxSpeed=1은 정상 속도입니다. Control 중 수평/수직 velocity는 정지 상태로 보관하며 OFF 시 이어집니다. Reset은 두 velocity를 초기화합니다.
+7. 원하는 자식 subtree에 OverlapPolicy를 붙일 수 있습니다. Cube clipping 경로는 BlockSolid/BlockGimmick metadata를 전달합니다. 별도 Object는 `BlockAttachment`와 `Assets/Resources/Prototype2AttachmentRegistry.asset`에 등록한 Prefab으로 재생성합니다. 등록하지 않은 임의 Component는 자동 복사되지 않으며, custom script의 상태 동기화는 별도 구현이 필요합니다. nested BlockAttachment는 지원하지 않습니다. 목표가 붙은 owner를 없애는 Undo/회수는 거부합니다.
+8. 탐색자는 마우스를 잠근 뒤 E로 Key/Exit를 조사하고 G로 실제 표면에 Ping, F로 Screenshot을 보냅니다. Ping은 target block의 local point를 따라가며 기본 5초 뒤 또는 해당 표면이 제거되면 사라집니다. Host에 내부 mesh를 공개하지 않습니다. Screenshot은 고정된 960×540 PNG이며 이후 배치가 바뀌면 UI에 `촬영 이후 배치 변경`이 표시됩니다.
+9. Exit 완료 후 Host Toolbar의 `다음 Stage`로 진행합니다. 마지막 Stage는 SessionComplete가 됩니다. TCP 연결과 Coop Scene은 유지하며 Stage 전환/Reset 때 Key, 재고, velocity, Ping, Screenshot, Undo history를 정리합니다. Control 진입 containing-block 잠금, 잠긴 block의 Priority-only 변경, 몸 관통 시 OFF 거부, 바닥 없는 상태의 OFF/낙하 규칙은 유지했습니다.
+
+### 구현 경로와 설계 선택
+
+- `CoopStageDefinition.cs`, `CoopStageRoot.cs`, `CoopStages.cs`: Stage Capture/전환, StageRunId, source root 보존, 목표 policy와 Host interaction.
+- `CoopMapAuthoring.cs`, `BlockAuthoring.cs`, `BlockAttachment.cs`, `AttachedPrefabRegistry.cs`, `OverlapPolicy.cs`: Editor 설정을 snapshot metadata와 registered Prefab으로 전달합니다. 원본 authoring root는 Play에서 숨기고 별도 runtime root에 생성합니다.
+- `CoopInventoryRules.cs`, `CoopBlockCatalog.cs`, `CoopInventory.cs`, `CoopPlacementInput.cs`, `CoopUI.cs`: finite stock과 Undo 재사용, stable ID, Stage inventory, 단일 Grid quantization, UI 상태.
+- `Geometry.cs`, `SpikeHazard.cs`: 기존 Priority clipping을 유지하면서 최종 Piece에 Surface/hazard/solid ID를 전달합니다. Overlap 예외 solid만 일반 억제를 건너뜁니다.
+- `SurfaceMotionProfile.cs`, `SurfaceMotion.cs`, `CoopSurfaceMotor.cs`: 실제 생성 Collider의 ground contact와 수평 velocity 기반 이동. 일반 world 갱신에서는 Teleport하지 않습니다.
+- `CoopNetwork.cs`, `CoopRuntime.cs`, `CoopCommunication.cs`: Stage/session/revision/sequence 검사, Ping, Screenshot capture revision, 재접속 복원. Host world authority + Join movement 모델과 기존 PNG/TCP 전송을 재사용했습니다.
+- `CoopPrototype2Assets.cs`, `CoopPrototype2Tests.cs`, `CoopPrototype2Verification.cs`: 제작 asset 생성기와 격리 검증. 기존 verification scripts는 새 protocol을 사용하고, 의도적인 테스트 teleport만 poseEpoch를 올리도록 조정했습니다.
+- 설계의 ‘몸 관통 edit 자체 거절’보다 명시적 Prompt의 기존 규칙을 우선하여 edit는 허용하고 OFF를 거부합니다. Stage 1/2/3의 실제 Puzzle은 구현 fixture로 대체하지 않았습니다.
+
+### 검증 결과와 실행 위치
+
+| 검사 | 최종 결과 | 근거 |
+|---|---|---|
+| Unity compile / Windows Development Build | PASS, errors=0 | `Verification/prototype2-build.txt`, Unity Console |
+| Prototype 2 Editor 검사 | PASS 35 | `Verification/prototype2-editor.txt` |
+| 실제 Player 두 개, TCP 통합 | PASS 79 | `work/Prototype2VerificationPlayer/Verification/prototype2-runtime.txt` |
+| 기존 협동 movement/Control/Priority/사진 | PASS 51 | `work/InventoryVerificationPlayer/Verification/coop-verification.txt` |
+| 기존 Inventory 두 Player 회귀 | PASS 54 | `work/InventoryVerificationPlayer/Verification/inventory-runtime-verification.txt` |
+| Inventory 상태/Layout | PASS 57 | `Verification/inventory-editor-verification.txt` |
+| 원본 보존 Play/Stop | PASS 12 | `Verification/inventory-play-verification.txt` |
+| Boundary / Render Priority | PASS 69 / 15+9 | `Verification/boundary-verification.txt`, `Verification/render-priority-verification.txt` |
+| 기존 모서리 geometry offline 회귀 | PASS 85 | `Verification/prototype2-corners.txt` |
+
+통합 검사는 실제 runtime Preview/이동/Undo, Host/Join geometry hash, 생성 Collider의 Ice/일반/공중 contact, Overlap 예외 활성화, 벽 너머 Key pickup 차단, 중복 수집, Bridge hazard 제거, Ping 추적/TTL, 사진/재접속, 이전 Stage packet 거부, 3회 Stage 완료를 확인했습니다. Ice steering/braking 30/60/120 FPS는 pure motor 계산으로 검사했습니다. 일반 world update와 Control toggle 직후 velocity 보존도 실제 Explorer process에서 확인했습니다.
+
+**미실행/제한:** 실제 마우스 drag·wheel·XYZ 각각을 UI automation으로 다시 조작하지는 않았습니다(공통 경로 코드 및 runtime transaction 검사). 실제 CharacterController를 각각 30/120 FPS로 장시간 주행하는 비교, 다른 PC LAN, packet loss/장시간 성능, 사용자가 앞으로 제작할 Stage의 Puzzle/동선은 미검증입니다. 각 block은 axis-aligned box solid 구성만 지원합니다. Profile 변경이나 Prefab 내부 임의 script 상태 변경을 Play 중 live sync하는 범위는 포함하지 않습니다.
+
+Editor 메뉴 `Coop > Prototype 2 > Run Editor Verification`으로 순수 검사를 다시 실행할 수 있습니다. `Build Isolated Verification Player`는 `work/Prototype2VerificationPlayer/Coop.exe`를 생성하며 사용자 배포 파일을 덮어쓰지 않습니다. 이 Player는 **완성 Stage가 아닌 검증 fixture 전용**입니다. 두 개를 `--host --verify-prototype2 --port 27922`, `--join 127.0.0.1 --verify-prototype2 --port 27922`로 실행하면 자동 검사합니다. Flag 없이 Host/Join으로 실행하면 fixture를 직접 둘러볼 수 있습니다. Fixture Scene은 `Assets/Tests/Prototype2/Prototype2Fixture.unity`입니다.
+
+최소 수동 확인: StageRoot 한 개에 BasicRoom/BridgeFloor를 20 간격으로 배치 → Key/Exit 자식 추가 → config/Stages 연결 → Host/Join 실행 → Control ON에서 Preview와 XYZ 이동 → OFF 후 Key 획득/Exit → 다음 Stage. Ice에서 입력을 놓았을 때 미끄러지고, Control ON/OFF로 momentum이 사라지지 않는지도 확인하세요.
+
+Backup: `work/prototype2-backup-20261022/`에 작업 시작 당시 Assets(.meta 포함), Packages, ProjectSettings, VerificationTools, README, 기존 diff를 보관했습니다. 변경 전체 목록은 `Verification/prototype2-file-manifest.json`입니다. 원본 `Coop.unity` 및 기존 block Prefab은 보존되었고, 기존 검증 fixture와 catalog ID migration만 관련 asset 변경에 포함됩니다. GitHub push/새 배포는 이번 작업에서 수행하지 않았습니다.
+
+
+## Bootstrap와 Stage Scene — 2026-10-25
+
+시작 Scene은 `Assets/Bootstrap.unity`입니다. 이 Scene의 `GameSessionManager`가 Singleton으로 TCP session을 소유하며, Bootstrap은 Play session 동안 유지됩니다. 기존 `Assets/Coop.unity`를 첫 Stage로 연결했습니다. Stage01 복사본이나 빈 Stage02/03 Scene은 생성하지 않았습니다.
+
+- `GameSessionManager.Stages`에 **Stage Id(고유)**, Display Name, Scene Path를 순서대로 지정합니다. 예: `Assets/Coop.unity`. 필요한 Stage Scene을 직접 제작한 뒤 목록에 추가하고 Build Profiles의 Scene List에도 등록하세요. Bootstrap을 Scene List 첫 항목으로 둡니다.
+- 각 Stage Scene에는 `CoopMapAuthoring` 하나와 해당 Scene의 Blocks Root, Player Start, Role Camera, Key Light를 둡니다. 새 Scene별 제작에는 `CoopMapAuthoring.Stages`를 비워 두고 해당 Scene의 맵을 사용하면 됩니다. 기존 StageRoot 방식도 이전 테스트/맵 호환용으로 유지됩니다.
+- Bootstrap을 열고 Play하면 첫 Stage를 Additive로 로드합니다. **미저장 맵으로 테스트하려면 현재 맵 Scene을 유지한 채 Bootstrap을 Additive로 열고 Play**하세요. 이미 로드된 첫 Stage Scene을 재사용합니다. 단일 Stage Scene만 Play하는 기존 방식은 standalone 호환 모드이며 Bootstrap session 전환을 사용하지 않습니다.
+- Scene 전환 시 Host가 transition ID/sequence와 Stage index/ID를 보냅니다. 양쪽 로딩과 Join의 Ready가 확인될 때까지 이동·배치·상호작용을 잠급니다. Host snapshot 적용 후 재개하며, 이전 Scene은 해제합니다. Stage Scene을 active Scene으로 지정해 해당 Scene의 Lighting 설정을 사용합니다.
+- `GameSessionManager`와 그 아래 Session Runtime/Player는 Bootstrap에 남습니다. Camera/authoring 참조는 새 Stage로 교체하고, 이전 runtime geometry를 재생성합니다. 연결은 Stage 해제 시 Dispose하지 않고 session 종료 때 정리합니다. Singleton은 Bootstrap 유지 방식이므로 Bootstrap 자체를 외부에서 Single-load로 제거하면 session도 종료됩니다.
+- 새 Stage에서는 StageRunId, velocity, 목표, 초기 재고, Undo/Redo, Ping, Screenshot을 새로 시작합니다. 현재 Stage Reset은 Scene/TCP를 다시 열지 않습니다. 재접속은 Host의 현재 Scene/StageRunId와 최신 Screenshot을 복원합니다.
+- 기존 BlockGimmick Exit도 Bootstrap 모드에서는 Completed 상태로 전환하므로 `다음 Stage`를 사용할 수 있습니다. 마지막 Stage에서는 SessionComplete로 전환하고 연결은 유지합니다.
+- 없는 Scene이나 잘못된 authoring은 전환을 중단하고 오류를 표시합니다. Host 로딩 실패 시 이전 Stage를 유지합니다. 양쪽의 준비를 기다리는 동안 연결이 끊겨도 session 객체를 제거하지 않습니다. 설정/연결을 해결한 뒤 `Retry Stage` 또는 Join 재접속으로 재시도합니다.
+
+주요 구현은 `Assets/Scripts/GameSessionManager.cs`, `CoopSceneSession.cs`이며, 기존 `CoopMapAuthoring`, `CoopRuntime`, `CoopStages`, `CoopNetwork`, `CoopUI`에 연결했습니다. 기존 Prefab의 geometry나 크기·Snap 값은 이번 전환에서 수정하지 않았습니다.
+
+검증 Player는 `Coop > Bootstrap > Build Isolated Network Verification Player`로 생성합니다. 결과 위치는 `work/BootstrapVerificationPlayer/Coop.exe`이며, 두 process를 각각 `--host --verify-bootstrap --port 27925`, `--join 127.0.0.1 --verify-bootstrap --port 27925`로 실행합니다. 이 Build에서만 기존 Prototype2/Inventory fixture Scene을 교대로 사용하도록 Build processor가 설정을 주입합니다. 실제 Bootstrap asset의 Stage 목록을 테스트 목록으로 저장하지 않습니다. 검증 결과는 Player 폴더의 `Verification/bootstrap-runtime.txt`입니다.
+
+작업 시작 당시 디스크상의 Assets/ProjectSettings/README는 `work/bootstrap-backup-20261025`에 백업했습니다. Build나 Scene 전환 테스트에 현재 미저장 맵을 포함하려면 사용자가 원하는 시점에 저장해야 합니다. 자동 검증은 기존 fixture를 사용하므로 새 Stage의 Puzzle 완성도나 다른 PC LAN까지 검증하는 것은 아닙니다.
+
+
+Bootstrap 최종 검증 결과: Compile/Windows Development Build PASS(errors=0), 두 Player TCP 35 checks PASS, 실제 Bootstrap→Coop Play/Stop 9 checks PASS, 기존 Prototype2 Editor 35/Inventory 57 checks PASS. `Verification/bootstrap-two-player.txt`, `bootstrap-play.txt`, `bootstrap-build.txt`, `bootstrap-file-manifest.json`에 기록했습니다. 두 Player에서는 Singleton 중복 방지, Scene 교체 시 TCP/Player identity 유지, geometry hash 일치, Camera 재연결, 기존 Exit 완료, 현재 Stage Reset, Screenshot 재접속 복원, 오래된 packet 무시, 없는 Scene 실패 및 Retry를 확인했습니다. 전환 도중 실제 회선 단절/다른 PC LAN/장시간 stress는 별도 미검증입니다.
+
+현재 맵의 Block B가 Block A 아래에 있던 계층은 사용자 승인에 따라 Blocks Root의 형제로 정리했으며, A/B/C 순서와 world 위치·크기는 유지했습니다. 작업 전 디스크상의 Coop Scene과 동일한 정상 계층으로 복원했습니다. 새로 추가한 Scene 파일은 Bootstrap 하나뿐입니다.

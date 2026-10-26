@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0beab5c64ca26a649bbcb4d0d8ba76b6, type: 3}
+  m_Name: TestStage3
+  m_EditorClassIdentifier: Assembly-CSharp::PriorityVolumes.CoopStageDefinition
+  stageId: fixture-2
+  displayName: TEST 3
+  grid:
+    enabled: 1
+    step: 20
+    origin: {x: 0, y: 0, z: 0}
+    minimum: {x: -1000, y: -1000, z: -1000}
+    maximum: {x: 1000, y: 1000, z: 1000}
+  inventoryMode: 0
+  catalog: {fileID: 11400000, guid: dc32746901239e54cb394f70cfef676d, type: 2}
+  inventory: []
+  pingLifetime: 5
+  requireKey: 1

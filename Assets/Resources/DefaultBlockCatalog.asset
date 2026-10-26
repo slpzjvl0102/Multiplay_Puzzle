@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a97d129fdd2e5294296fd879b4aa1a59, type: 3}
+  m_Name: DefaultBlockCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::PriorityVolumes.CoopBlockCatalog
+  entries:
+  - displayName: Block A
+    definitionId: 8c87049c1d404f40999aacc1263d7236
+    enabled: 1
+    prefab: {fileID: 2688847425327701879, guid: 2d5885c52de688c4380b45b53397d0e2, type: 3}
+    color: {r: 0.16, g: 0.78, b: 0.98, a: 1}
+    initialCount: 3
+  - displayName: Block B
+    definitionId: 5ef142899ed5406aaf11a9b3d76379c0
+    enabled: 1
+    prefab: {fileID: 5773971329466729414, guid: b6331ece58131294e81a0fd4278d1ff3, type: 3}
+    color: {r: 1, g: 0.55, b: 0.23, a: 1}
+    initialCount: 3
+  - displayName: Block C
+    definitionId: 9a3a959c3778446eafa8d3f2f03ee37b
+    enabled: 1
+    prefab: {fileID: 3424957150446802076, guid: 3a6f0e4957f3bff46b44b56521c662f6, type: 3}
+    color: {r: 0.72, g: 0.45, b: 1, a: 1}
+    initialCount: 3

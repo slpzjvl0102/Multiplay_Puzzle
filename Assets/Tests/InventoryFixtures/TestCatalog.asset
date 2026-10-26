@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a97d129fdd2e5294296fd879b4aa1a59, type: 3}
+  m_Name: TestCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::PriorityVolumes.CoopBlockCatalog
+  entries:
+  - displayName: Type 0
+    definitionId: 290ce792a551438ca437c804b78a6ff8
+    enabled: 1
+    prefab: {fileID: 2688847425327701879, guid: 571cea065f9f42143ad9283f0ca6667c, type: 3}
+    color: {r: 0.16, g: 0.78, b: 0.98, a: 1}
+    initialCount: 3
+  - displayName: Type 1
+    definitionId: e0ba707f60484b2fb03d858a1265b23f
+    enabled: 1
+    prefab: {fileID: 5773971329466729414, guid: d06ea8e57947304468df4ef4a1956f22, type: 3}
+    color: {r: 1, g: 0.55, b: 0.23, a: 1}
+    initialCount: 3
+  - displayName: Type 2
+    definitionId: 35899a2134aa44ec86202a94beaed517
+    enabled: 1
+    prefab: {fileID: 3424957150446802076, guid: 08ceca316b62c1243b456c380dd1ded3, type: 3}
+    color: {r: 0.72, g: 0.45, b: 1, a: 1}
+    initialCount: 3
+  - displayName: Registered D
+    definitionId: 1f9fe604c2004935baba62c2f0c0806b
+    enabled: 1
+    prefab: {fileID: 6379110330833997595, guid: 920f4d679a1b735478d0adc3452161b4, type: 3}
+    color: {r: 0.16, g: 0.78, b: 0.98, a: 1}
+    initialCount: 3
+  - displayName: Type 4
+    definitionId: 3cb642cf5838468f81cd9abe3691b767
+    enabled: 1
+    prefab: {fileID: 5773971329466729414, guid: d06ea8e57947304468df4ef4a1956f22, type: 3}
+    color: {r: 1, g: 0.55, b: 0.23, a: 1}
+    initialCount: 0
+  - displayName: Type 5
+    definitionId: 03dd4d1aca074e9cb23c5428eee96229
+    enabled: 1
+    prefab: {fileID: 3424957150446802076, guid: 08ceca316b62c1243b456c380dd1ded3, type: 3}
+    color: {r: 0.72, g: 0.45, b: 1, a: 1}
+    initialCount: 3
+  - displayName: Type 6
+    definitionId: c098fe202d634134b8d2289a0a4a0607
+    enabled: 1
+    prefab: {fileID: 2688847425327701879, guid: 571cea065f9f42143ad9283f0ca6667c, type: 3}
+    color: {r: 0.16, g: 0.78, b: 0.98, a: 1}
+    initialCount: 3
+  - displayName: Type 7
+    definitionId: a21530be9c7f4f2abad7257ef5c82558
+    enabled: 1
+    prefab: {fileID: 5773971329466729414, guid: d06ea8e57947304468df4ef4a1956f22, type: 3}
+    color: {r: 1, g: 0.55, b: 0.23, a: 1}
+    initialCount: 3
+  - displayName: Type 8
+    definitionId: d517af581319499e92b12c6a9bd34394
+    enabled: 1
+    prefab: {fileID: 3424957150446802076, guid: 08ceca316b62c1243b456c380dd1ded3, type: 3}
+    color: {r: 0.72, g: 0.45, b: 1, a: 1}
+    initialCount: 3
+  - displayName: Type 9
+    definitionId: d6d512d17b3543458f267142562efa67
+    enabled: 1
+    prefab: {fileID: 2688847425327701879, guid: 571cea065f9f42143ad9283f0ca6667c, type: 3}
+    color: {r: 0.16, g: 0.78, b: 0.98, a: 1}
+    initialCount: 3

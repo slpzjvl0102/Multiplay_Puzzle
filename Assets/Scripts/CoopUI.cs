@@ -3,32 +3,113 @@ using System.Linq;
 using UnityEngine;
 namespace PriorityVolumes {
 public partial class CoopPrototype {
- Vector2 blockScroll,priorityScroll;
- void Styles(){if(styles)return;styles=true;var font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","Arial"},18);Color ink=new Color(.07f,.1f,.14f);title=new GUIStyle(GUI.skin.label){font=font,fontSize=29,fontStyle=FontStyle.Bold};heading=new GUIStyle(title){fontSize=19};label=new GUIStyle(GUI.skin.label){font=font,fontSize=16,wordWrap=true};small=new GUIStyle(label){fontSize=14};button=new GUIStyle(GUI.skin.button){font=font,fontSize=16,fontStyle=FontStyle.Bold};input=new GUIStyle(GUI.skin.textField){font=font,fontSize=17,padding=new RectOffset(6,6,5,5)};
-  foreach(var st in new[]{title,heading,label,small})st.normal.textColor=ink;foreach(var st in new[]{button.normal,button.hover,button.active,button.focused}){st.background=null;st.textColor=ink;}foreach(var st in new[]{input.normal,input.hover,input.focused}){st.background=Texture2D.whiteTexture;st.textColor=ink;}}
- void Panel(Rect r,Color c){Color old=GUI.color;GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=old;}
- void Text(float x,float y,float w,string s,GUIStyle st=null,float h=45){GUI.Label(new Rect(x,y,w,h),s,st??label);}
- bool Button(float x,float y,float w,string s,float h=38,bool enabled=true){var r=new Rect(x,y,w,h);Panel(r,new Color(.35f,.45f,.55f));Panel(new Rect(x+2,y+2,w-4,h-4),enabled?new Color(.9f,.95f,1):new Color(.84f,.85f,.87f));bool old=GUI.enabled;GUI.enabled=enabled;bool clicked=GUI.Button(r,s,button);GUI.enabled=old;return clicked;}
- void OnGUI(){Styles();if(clearFocus){GUI.FocusControl(null);GUIUtility.keyboardControl=0;GUIUtility.hotControl=0;clearFocus=false;}GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1920f,Screen.height/1080f,1));
-  Panel(new Rect(0,0,1920,84),Color.white);Text(24,12,900,"PRIORITY / VOLUMES   CO-OP",title);Text(26,51,1100,started?(host?"배치자 / PLACER · Host":"탐색자 / EXPLORER · Join")+"   |   "+link.status+"   |   TCP "+port:"두 클라이언트 협동 prototype · localhost / LAN",small);
-  if(!started){Panel(new Rect(490,300,900,430),Color.white);Text(530,330,820,"서로 다른 두 실행 창으로 접속하세요",title);Text(530,390,820,"Host는 외부 배치자, Join은 내부 탐색자입니다. 같은 PC는 127.0.0.1, LAN은 Host PC의 IPv4 주소를 사용하세요.",label,80);address=GUI.TextField(new Rect(530,495,500,40),address,input);portText=GUI.TextField(new Rect(1050,495,160,40),portText,input);if(Button(530,560,355,"Host 시작 / 배치자"))StartHost();if(Button(915,560,355,"Join / 탐색자"))StartJoin();Text(530,620,820,notice,label,80);GUI.matrix=Matrix4x4.identity;return;}
-  if(host){Panel(new Rect(0,84,330,911),new Color(.97f,.98f,1));Text(20,104,290,"컨트롤 / CONTROL",heading);if(Button(20,145,290,state.control?"OFF 요청 · 보행 재개":"ON · 배치 / 관찰 시작",55,link.Connected))ToggleControl();Text(20,214,290,state.control?"몸은 고정됩니다. 빨간 모서리 블록은 이번 세션 동안 이동할 수 없습니다.":"탐색자가 몸으로 걷는 중입니다. 블록 편집은 ON에서 가능합니다.",label,100);
-   Text(20,330,290,"BLOCKS / Shift 다중 선택",heading);blockScroll=GUI.BeginScrollView(new Rect(10,370,310,175),blockScroll,new Rect(0,0,290,blocks.Count*55));for(int i=0;i<blocks.Count;i++){Panel(new Rect(0,i*55,6,45),colors[i]);if(Button(10,i*55,260,$"{(selected.Contains(i)?"✓ ":"")}{state.definitions[i].name}  {(IsLocked(i)?"이동 잠금":"이동 가능")}"))Select(i,Event.current.shift);}GUI.EndScrollView();
-   Text(20,560,290,"FREE XYZ / meters",heading);for(int a=0;a<3;a++){Text(20,609+a*47,30,"XYZ"[a].ToString());Panel(new Rect(51,605+a*47,154,38),new Color(.4f,.5f,.6f));GUI.SetNextControlName("position-"+a);xyz[a]=GUI.TextField(new Rect(53,607+a*47,150,34),xyz[a],input);Vector3 d=Vector3.zero;d[a]=.1f;if(Button(214,605+a*47,42,"−",38,CanEdit&&selected.Count>0&&!selected.Any(IsLocked)))MoveGroup(-d);if(Button(268,605+a*47,42,"+",38,CanEdit&&selected.Count>0&&!selected.Any(IsLocked)))MoveGroup(d);}
-   if(Button(20,759,290,"Apply XYZ",42,CanEdit&&selected.Count>0&&!selected.Any(IsLocked))){Vector3 target=Vector3.zero;bool ok=true;for(int a=0;a<3;a++){if(!float.TryParse(xyz[a],System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out float v)||float.IsNaN(v)||float.IsInfinity(v)||Mathf.Abs(v)>40){ok=false;break;}target[a]=v;}if(ok)MoveGroup(target-state.positions[active]);else notice="유한한 좌표 ±40 m를 입력하세요";}
-   Text(20,819,290,"좌드래그 XZ · 선택 중 휠 Y\n휠 0.25m / Alt 10% · Esc 선택 해제\n선택 없으면 휠 확대 · 우클릭 회전",small,70);if(Button(20,880,290,"선택 해제 / 카메라 휠",30))ClearSelection();if(Button(20,915,135,"Undo",40,CanEdit&&undo.Count>0))Undo();if(Button(175,915,135,"Redo",40,CanEdit&&redo.Count>0))Redo();
-   Panel(new Rect(1570,300,350,695),new Color(.97f,.98f,1));Text(1590,320,310,"PRIORITY / 위쪽 우선",heading);priorityScroll=GUI.BeginScrollView(new Rect(1590,365,320,300),priorityScroll,new Rect(0,0,295,state.order.Length*90));for(int rank=0;rank<state.order.Length;rank++){int id=state.order[rank];float y=rank*90;Panel(new Rect(0,y,295,76),Color.Lerp(Color.white,colors[id],.25f));Text(10,y+10,175,$"#{rank+1}   {state.definitions[id].name}",heading);Text(10,y+41,170,IsLocked(id)?"이동 잠금 / 순서 편집 가능":"이동 가능",small);if(rank>0&&Button(205,y+16,40,"↑",42,CanEdit)){var next=(int[])state.order.Clone();(next[rank],next[rank-1])=(next[rank-1],next[rank]);SetOrder(next);}if(rank<state.order.Length-1&&Button(250,y+16,40,"↓",42,CanEdit)){var next=(int[])state.order.Clone();(next[rank],next[rank+1])=(next[rank+1],next[rank]);SetOrder(next);}}GUI.EndScrollView();
-   Text(1590,680,310,"외형만 관찰할 수 있습니다. 내부 단서는 탐색자에게 물어보세요.",label,90);Text(1590,790,310,"몸 표시: 연두 정상 / 빨강 관통\n관통 시 OFF 금지 · Undo 가능",small,90);if(Button(1590,925,310,"장면 초기화",40,link.Connected))ResetWorld();
-   DrawWorldMarker(state.body,bodyBlocked?Color.red:new Color(.65f,1,.08f),"몸 / BODY");if(state.control)DrawWorldMarker(state.observer,new Color(.3f,.85f,1),"관찰 / GHOST");
-  }else{Panel(new Rect(16,100,385,180),Color.white);Text(30,110,355,state.control?"관찰 비행 / 몸은 고정":"몸 시점 / 보행",heading);Text(30,151,350,state.control?"WASD 비행 · E 상승 / Q 하강\n벽/기둥 관통 불가 · 기믹 작동 없음":"WASD 이동 · Space 점프 · Shift 달리기\nE 조사 / 상호작용",small,60);if(Button(30,226,170,"마우스 잠금",38,link.Connected))CaptureMouse();if(Button(215,226,170,"사진 공유 [F]",38,!photoPending&&!photoCapture))StartCoroutine(TakePhoto());
-   Text(30,302,350,state.won?"출구 도달! 협동 완료":state.signal?"신호가 켜졌습니다. 보라색 출구를 찾으세요":"빛나는 신호기를 찾아 E로 조사하세요.",heading,100);
-   Text(30,380,355,"몸 위치 "+state.body.ToString("F1")+" / 거리 "+Vector3.Distance(observer,BodyEye).ToString("F1")+" m",small,40);
-   var cross=new GUIStyle(heading);cross.normal.textColor=Color.white;Text(951,530,30,"+",cross);if(!link.Connected&&Button(30,420,355,"같은 Host에 재접속",45))StartJoin();
-  }
-  Panel(new Rect(0,995,1920,85),Color.white);Text(20,1005,1840,(state.control?"CONTROL ON":"CONTROL OFF")+"  |  "+(BodyPenetrates()?"몸 관통 · OFF 불가":"몸 관통 없음")+"  |  "+notice,label,40);Text(20,1048,1840,host?"몸 world 위치는 배치 중 고정됩니다. 잠금은 ON 순간 몸 camera 기준입니다. 내부 route는 자동 표시하지 않습니다.":"Esc 커서 해제 · 중앙 클릭으로 시점 조작 재개 · F 게임 화면 사진 공유 (사진/UI는 촬영에서 제외)",small);
-  focused=GUI.GetNameOfFocusedControl();GUI.matrix=Matrix4x4.identity;DrawPhoto();
+ Vector2 blockScroll,priorityScroll,inventoryScroll;
+ void Styles(){
+  if(styles)return;styles=true;var font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","Arial"},18);
+  title=new GUIStyle(GUI.skin.label){font=font,fontSize=27,fontStyle=FontStyle.Bold};heading=new GUIStyle(title){fontSize=20};
+  label=new GUIStyle(GUI.skin.label){font=font,fontSize=17,wordWrap=true};small=new GUIStyle(label){fontSize=15};
+  button=new GUIStyle(GUI.skin.button){font=font,fontSize=17,fontStyle=FontStyle.Bold};input=new GUIStyle(GUI.skin.textField){font=font,fontSize=18,padding=new RectOffset(6,6,5,5)};
+  foreach(var st in new[]{title,heading,label,small})st.normal.textColor=Color.white;
+  foreach(var st in new[]{button.normal,button.hover,button.active,button.focused}){st.background=null;st.textColor=Color.white;}
  }
- void DrawWorldMarker(Vector3 position,Color c,string text){Vector3 p=cam.WorldToScreenPoint(position);if(p.z<=0)return;float x=p.x/Screen.width*1920,y=1080-p.y/Screen.height*1080;if(x<340||x>1560||y<100||y>980)return;if(dot==null){dot=new Texture2D(24,24);for(int a=0;a<24;a++)for(int b=0;b<24;b++){float d=Vector2.Distance(new Vector2(a+.5f,b+.5f),new Vector2(12,12));dot.SetPixel(a,b,new Color(1,1,1,Mathf.Clamp01(11.5f-d)));}dot.Apply();}GUI.color=Color.white;GUI.DrawTexture(new Rect(x-11,y-11,22,22),dot);GUI.color=c;GUI.DrawTexture(new Rect(x-8,y-8,16,16),dot);GUI.color=Color.white;Panel(new Rect(x+14,y-12,115,26),Color.white);Text(x+18,y-10,110,text,small);}
- void DrawPhoto(){float w=Screen.width*.2f,h=w*9/16,x=Screen.width-w-36,y=24;Panel(new Rect(x+6,y+6,w+12,h+12),new Color(0,0,0,.55f));Panel(new Rect(x,y,w+12,h+12),Color.white);if(photo)GUI.DrawTexture(new Rect(x+6,y+6,w,h),photo,ScaleMode.StretchToFill);else{Panel(new Rect(x+6,y+6,w,h),new Color(.09f,.12f,.16f));var st=new GUIStyle(small);st.normal.textColor=Color.white;GUI.Label(new Rect(x+18,y+h*.4f,w-24,60),"탐색자의 최신 공유 사진\n아직 사진이 없습니다",st);}Panel(new Rect(x,y+h+14,w+12,29),Color.white);GUI.Label(new Rect(x+7,y+h+17,w,26),photoStatus,small);}
+ void Panel(Rect r,Color c){var old=GUI.color;GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=old;}
+ void Text(float x,float y,float w,string s,GUIStyle st=null,float h=35)=>GUI.Label(new Rect(x,y,w,h),s,st??label);
+ bool Button(float x,float y,float w,string text,float h=38,bool enabled=true){
+  var r=new Rect(x,y,w,h);Panel(r,enabled?new Color(.16f,.25f,.33f,.96f):new Color(.12f,.15f,.18f,.8f));
+  bool prev=GUI.enabled;GUI.enabled=prev&&enabled;bool clicked=GUI.Button(r,text,button);GUI.enabled=prev;return clicked;
+ }
+ void OnGUI(){
+  if(state==null||SceneLoading)return;Styles();var oldMatrix=GUI.matrix;
+  if(clearFocus){GUI.FocusControl(null);GUIUtility.keyboardControl=0;GUIUtility.hotControl=0;clearFocus=false;focused="";}
+  GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1920f,Screen.height/1080f,1));
+  if(Event.current.type==EventType.MouseDown&&Layout.Blocks(Event.current.mousePosition))pointerCapture.CaptureUIEvent(Event.current.button);
+  try{
+   var layout=Layout;if(!started){DrawLogin(layout);return;}
+   if(host){DrawHostToolbar(layout);if(popover!=CoopPopover.None)DrawPopover(layout);DrawInventory(layout);
+    DrawWorldMarker(state.body,bodyBlocked?Color.red:new Color(.65f,1,.08f),"몸 / BODY");if(state.control)DrawWorldMarker(state.observer,new Color(.3f,.85f,1),"관찰 / GHOST");
+   }else DrawExplorer(layout);
+   Panel(layout.status,new Color(.035f,.055f,.08f,.88f));
+   Text(layout.status.x+12,layout.status.y+10,layout.status.width-24,state.stagePhase+" · "+(host?EditReason:"탐색자")+"  |  "+(BodyPenetrates()?"몸 관통 · OFF 불가":"몸 관통 없음")+"  |  "+notice,small);
+   Panel(layout.footer,new Color(.035f,.055f,.08f,.8f));
+   Text(layout.footer.x+12,layout.footer.y+10,layout.footer.width-24,host?"World: 좌드래그 XZ / 휠 Y / Alt 미세 이동 · 선택 없으면 휠 Zoom · Esc: Preview 취소 → 세부창 닫기 → 선택 해제":"Esc 커서 해제 · WASD 이동 · G Ping · F 사진 공유 · 사진에는 게임 화면만 포함됩니다",small);
+   DrawPing();DrawPhoto(layout.photo);focused=GUI.GetNameOfFocusedControl();
+  }finally{GUI.matrix=oldMatrix;}
+ }
+ void DrawLogin(CoopUILayout l){
+  Panel(l.login,new Color(.035f,.055f,.08f,.96f));Text(530,330,820,"PRIORITY / VOLUMES CO-OP",title);
+  Text(530,390,820,"Host는 배치자, Join은 탐색자입니다. 같은 PC는 127.0.0.1, LAN에서는 Host PC의 IPv4 주소를 사용하세요.",label,80);
+  address=GUI.TextField(new Rect(530,495,500,40),address,input);portText=GUI.TextField(new Rect(1050,495,160,40),portText,input);
+  if(Button(530,560,355,"Host 시작 / 배치자"))StartHost();if(Button(915,560,355,"Join / 탐색자"))StartJoin();Text(530,620,820,notice,label,80);
+ }
+ void DrawHostToolbar(CoopUILayout l){
+  Panel(l.toolbar,new Color(.025f,.045f,.065f,.94f));float x=l.toolbar.x+10,y=l.toolbar.y+10;
+  if(Button(x,y,148,state.control?"Control OFF":"Control ON",38,link.Connected))ToggleControl();x+=156;
+  if(Button(x,y,166,"배치된 블럭 "+blocks.Count))TogglePopover(CoopPopover.Blocks);x+=174;
+  if(Button(x,y,90,"XYZ"))TogglePopover(CoopPopover.Position);x+=98;
+  if(Button(x,y,115,"Priority"))TogglePopover(CoopPopover.Priority);x+=123;
+  if(Button(x,y,105,"선택 해제")){ClearSelection();clearFocus=true;}x+=113;
+  if(Button(x,y,75,"Undo",38,CanEdit&&undo.Count>0))Undo();x+=83;
+  if(Button(x,y,75,"Redo",38,CanEdit&&redo.Count>0))Redo();x+=83;
+  if(Button(x,y,80,state.stagePhase=="Completed"?"Next":"Reset",38,link.Connected)){if(state.stagePhase=="Completed")NextStage();else ResetWorld();}x+=92;Text(x,y+2,430,state.stageName+" · "+link.status+" · 선택 "+selected.Count,small);
+ }
+ void DrawPopover(CoopUILayout l){
+  Rect r=l.popover;Panel(r,new Color(.035f,.055f,.08f,.97f));GUI.BeginGroup(r);
+  try{
+   Text(14,12,340,popover==CoopPopover.Blocks?"배치된 블럭 · Shift 다중 선택":popover==CoopPopover.Position?"선택 위치 / meters":"Priority · 위쪽이 우선",heading);
+   if(Button(r.width-48,8,36,"×",32)){popover=CoopPopover.None;clearFocus=true;return;}
+   if(popover==CoopPopover.Blocks){
+    blockScroll=GUI.BeginScrollView(new Rect(10,52,r.width-20,r.height-62),blockScroll,new Rect(0,0,r.width-44,blocks.Count*48));
+    for(int i=0;i<blocks.Count;i++){Panel(new Rect(0,i*48+3,7,37),colors[i]);if(Button(14,i*48,r.width-63,$"{(selected.Contains(i)?"✓ ":"")}#{i} {state.definitions[i].name}  {(IsLocked(i)?"잠금":"")}",42))Select(i,Event.current.shift);}GUI.EndScrollView();
+   }else if(popover==CoopPopover.Position){
+    Text(14,58,390,active>=0?$"기준 #{active} · {selected.Count}개 선택":"World 또는 블럭 목록에서 선택하세요",small);
+    for(int a=0;a<3;a++){float y=103+a*52;Text(14,y+6,25,"XYZ"[a].ToString());GUI.SetNextControlName("position-"+a);bool prev=GUI.enabled;GUI.enabled=SelectionMovable;xyz[a]=GUI.TextField(new Rect(50,y,220,40),xyz[a],input);GUI.enabled=prev;
+     Vector3 delta=Vector3.zero;delta[a]=state.grid.enabled?state.grid.step:.1f;if(Button(282,y,55,"−",40,SelectionMovable))MoveGroup(-delta);if(Button(347,y,55,"+",40,SelectionMovable))MoveGroup(delta);}
+    if(Button(14,270,388,"Apply XYZ",42,SelectionMovable))ApplyCoordinates();Text(14,330,390,EditReason,small,70);
+   }else{
+    priorityScroll=GUI.BeginScrollView(new Rect(10,52,r.width-20,r.height-90),priorityScroll,new Rect(0,0,r.width-44,state.order.Length*54));
+    for(int rank=0;rank<state.order.Length;rank++){int id=state.order[rank];float y=rank*54;Panel(new Rect(0,y,7,44),colors[id]);Text(14,y+8,240,$"{rank+1}. #{id} {state.definitions[id].name}",small);
+     if(Button(274,y,45,"↑",42,CanEdit&&rank>0)){var next=(int[])state.order.Clone();(next[rank],next[rank-1])=(next[rank-1],next[rank]);SetOrder(next);}
+     if(Button(328,y,45,"↓",42,CanEdit&&rank<state.order.Length-1)){var next=(int[])state.order.Clone();(next[rank],next[rank+1])=(next[rank+1],next[rank]);SetOrder(next);}}
+    GUI.EndScrollView();Text(14,r.height-30,390,"신규 배치는 목록 끝 / 최저 Priority",small);
+   }
+  }finally{GUI.EndGroup();}
+ }
+ void ApplyCoordinates(){
+  Vector3 target=Vector3.zero;
+  for(int a=0;a<3;a++){if(!float.TryParse(xyz[a],System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out float value)||!CoopInventoryRules.Finite(value)){notice="유한한 Stage 좌표를 입력하세요";return;}target[a]=value;}
+  MoveGroup(target-state.positions[active]);
+ }
+ void DrawInventory(CoopUILayout l){
+  var settings=authoring.uiLayout;float pad=Mathf.Clamp(settings.padding,4,32);Rect r=l.inventory;
+  Panel(r,new Color(.025f,.045f,.065f,Mathf.Clamp01(settings.backgroundAlpha)));Text(r.x+pad,r.y+8,r.width-300,"보유 블럭 / INVENTORY  ·  "+(HasPreview?"배치 위치 선택 중":"항목 선택 → World 클릭 확정"),heading);
+  if(HasPreview&&Button(r.xMax-150,r.y+6,138,"배치 취소",32))CancelPreview();
+  var viewport=new Rect(r.x+pad,r.y+44,r.width-pad*2,r.height-44-pad);const float itemWidth=220;float rowHeight=Mathf.Max(54,viewport.height-20);
+  if(Event.current.type==EventType.ScrollWheel&&r.Contains(Event.current.mousePosition)){
+   inventoryScroll.x=Mathf.Clamp(inventoryScroll.x+(Event.current.delta.y+Event.current.delta.x)*32,0,Mathf.Max(0,state.catalog.Length*(itemWidth+12)-viewport.width));Event.current.Use();
+  }
+  inventoryScroll=GUI.BeginScrollView(viewport,inventoryScroll,new Rect(0,0,Mathf.Max(viewport.width-1,state.catalog.Length*(itemWidth+12)),rowHeight),false,false);
+  for(int i=0;i<state.catalog.Length;i++){var item=state.catalog[i];Rect cell=new Rect(i*(itemWidth+12),0,itemWidth,rowHeight-2);
+   Panel(cell,previewType==i?new Color(.15f,.5f,.75f,.4f):new Color(.1f,.16f,.22f,.14f));Panel(new Rect(cell.x+10,cell.y+13,38,38),item.color);
+   Text(cell.x+58,cell.y+8,itemWidth-66,item.name,heading,30);Text(cell.x+58,cell.y+40,itemWidth-66,"보유 "+state.inventory[i]+(state.inventory[i]==0?" · 소진":""),small);
+   bool prev=GUI.enabled;GUI.enabled=CanEdit&&state.inventory[i]>0&&state.positions.Length<CoopInventoryRules.MaxBlocks;if(GUI.Button(cell,GUIContent.none,GUIStyle.none))BeginPreview(i);GUI.enabled=prev;}
+  if(state.catalog.Length==0)Text(10,10,900,"Coop Map의 Catalog에 BlockAuthoring Prefab을 등록하세요.",label);GUI.EndScrollView();
+ }
+ void DrawExplorer(CoopUILayout l){
+  Panel(l.toolbar,new Color(.025f,.045f,.065f,.94f));Text(30,30,1400,"EXPLORER · "+link.status+" · TCP "+port,heading);
+  Panel(l.explorer,new Color(.035f,.055f,.08f,.85f));float x=l.explorer.x+14,y=l.explorer.y+12;Text(x,y,360,state.control?"관찰 비행 / 몸은 고정":"몸 시점 / 보행",heading);
+  Text(x,y+45,360,state.control?"WASD 비행 · E 상승 / Q 하강\n벽 관통·기믹 작동 불가":"WASD 이동 · Space 점프 · Shift 달리기\nE 상호작용",small,60);
+  if(Button(x,y+112,170,"마우스 잠금",38,link.Connected))CaptureMouse();if(Button(x+182,y+112,170,"사진 공유 [F]",38,link.Connected&&!photoPending&&!photoCapture))StartCoroutine(TakePhoto());
+  Text(x,y+168,360,state.won?"협동 완료!":state.signal?"신호 ON · 출구를 찾으세요":"신호기를 찾아 E로 조사하세요",label,50);if(!link.Connected&&Button(x,y+224,352,"같은 Host에 재접속",38))StartJoin();Text(951,530,30,"+",heading);
+ }
+ void DrawWorldMarker(Vector3 position,Color c,string text){
+  var screen=cam.WorldToScreenPoint(position);if(screen.z<=0)return;var p=CoopUILayout.FromScreen(screen,Screen.width,Screen.height);Rect area=new Rect(p.x-11,p.y-12,154,28);
+  if(p.x<12||p.x>1908||p.y<12||p.y>1068||Layout.Occludes(area))return;
+  if(!dot){dot=new Texture2D(24,24);for(int a=0;a<24;a++)for(int b=0;b<24;b++){float d=Vector2.Distance(new Vector2(a+.5f,b+.5f),new Vector2(12,12));dot.SetPixel(a,b,new Color(1,1,1,Mathf.Clamp01(11.5f-d)));}dot.Apply();}
+  var prev=GUI.color;GUI.color=c;GUI.DrawTexture(new Rect(p.x-10,p.y-10,20,20),dot);GUI.color=prev;Panel(new Rect(p.x+14,p.y-12,128,28),new Color(.025f,.045f,.065f,.9f));Text(p.x+18,p.y-10,120,text,small);
+ }
+ void DrawPhoto(Rect r){
+  Panel(r,new Color(.035f,.055f,.08f,.94f));Rect content=new Rect(r.x+8,r.y+8,r.width-16,(r.width-16)*9/16);
+  if(photo)GUI.DrawTexture(content,photo,ScaleMode.StretchToFill);else GUI.Label(new Rect(content.x+12,content.y+75,content.width-24,65),"탐색자의 최신 공유 사진\n아직 사진이 없습니다",small);Text(r.x+10,r.yMax-30,r.width-20,photoStatus+(photo&&photoRevision!=state.placementRevision?" · 촬영 이후 배치 변경":""),small);
+ }
 }
 }

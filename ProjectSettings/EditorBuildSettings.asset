@@ -4,6 +4,12 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Bootstrap.unity
+    guid: e612d7cd3201f584cb768ee58a046aee
+  - enabled: 1
+    path: Assets/Coop.unity
+    guid: 896bd310cca88904ca912a1ff1dc5ca6
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

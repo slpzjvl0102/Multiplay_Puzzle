@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a97d129fdd2e5294296fd879b4aa1a59, type: 3}
+  m_Name: BasicCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::PriorityVolumes.CoopBlockCatalog
+  entries:
+  - displayName: BridgeFloor
+    definitionId: prototype2/bridge
+    enabled: 1
+    prefab: {fileID: 9109647521115905316, guid: 146a86cd3bb981047b79410b003f51f5, type: 3}
+    color: {r: 0.4, g: 0.7, b: 0.8, a: 1}
+    initialCount: 3
+  - displayName: BasicRoom
+    definitionId: prototype2/room
+    enabled: 1
+    prefab: {fileID: 4240389823339220525, guid: 03f047b6a8720b348b64b294532fb5fd, type: 3}
+    color: {r: 0.4, g: 0.7, b: 0.8, a: 1}
+    initialCount: 2
+  - displayName: DoorRoom
+    definitionId: prototype2/door
+    enabled: 1
+    prefab: {fileID: 7202720027119000766, guid: 978eae650bf78d34ea74a6cc514d5317, type: 3}
+    color: {r: 0.4, g: 0.7, b: 0.8, a: 1}
+    initialCount: 2
+  - displayName: IceFloor
+    definitionId: prototype2/ice
+    enabled: 1
+    prefab: {fileID: 8779295019997987774, guid: ebeb8ada2c7b4cf4e814fde0352f557f, type: 3}
+    color: {r: 0.6, g: 0.9, b: 1, a: 1}
+    initialCount: 2
+  - displayName: SpikeFloor
+    definitionId: prototype2/spike
+    enabled: 1
+    prefab: {fileID: 4535501775552923145, guid: a6010b09b47e31940a1e8faaddd6f668, type: 3}
+    color: {r: 0.9, g: 0.2, b: 0.1, a: 1}
+    initialCount: 1

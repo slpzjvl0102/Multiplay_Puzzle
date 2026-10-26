@@ -88,7 +88,8 @@ public static class CoopAuthoringVerification {
             try {
                 Check(JsonUtility.ToJson(Map().Capture())==SessionState.GetString(Pending+".snapshot",""),"Play Stop restores original authoring hierarchy and all transforms");
                 Check(FileSignature()==SessionState.GetString(Pending+".files",""),"Scene and Prefab asset bytes unchanged by Play and clipping");
-                Check(!SceneManager.GetActiveScene().GetRootGameObjects().Any(g=>g.name=="Coop Runtime (generated)"),"Runtime fragments removed after Stop");
+                Check(!Resources.FindObjectsOfTypeAll<CoopPrototype>().Any(c=>!EditorUtility.IsPersistent(c)),"Runtime controller removed after Stop, including objects outside valid scenes");
+                Check(!Resources.FindObjectsOfTypeAll<CoopPieceOwner>().Any(c=>!EditorUtility.IsPersistent(c)),"Runtime fragments removed after Stop, including orphan objects");
                 Debug.Log("Authoring verification passed. "+Report);
             }catch(Exception e){File.AppendAllText(Report,e+"\n");Debug.LogException(e);}
             finally{SessionState.SetBool(Pending,false);}

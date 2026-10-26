@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 356b7ae10e2e08a48ba3fb6e703072b7, type: 3}
+  m_Name: Prototype2AttachmentRegistry
+  m_EditorClassIdentifier: Assembly-CSharp::PriorityVolumes.AttachedPrefabRegistry
+  entries:
+  - id: key
+    prefab: {fileID: 1585037783739329548, guid: 0dd6ab671014daa49afd931f5b75b3e6, type: 3}
+  - id: exit
+    prefab: {fileID: 8463629998372530092, guid: 3eebc71cf86765848b5e53a22e6e8f59, type: 3}

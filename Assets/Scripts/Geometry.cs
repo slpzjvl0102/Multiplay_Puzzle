@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -44,24 +44,20 @@ namespace PriorityVolumes {
    for(int k=0;k<12;k++)structures.Add(new Box(new Vector3(1+k*.45f,.18f,5.7f),new Vector3(1+(k+1)*.45f,.4f+k*.22f,7.1f)));}
  }
 }
-public struct Piece {public Box box;public int owner;public bool shell;public int face; public Color color; public bool authored; public Piece(Box b,int o,bool s,int f){box=b;owner=o;shell=s;face=f;color=Color.white;authored=false;}}
+public struct Piece {public string solidId;public bool hazard;public SurfaceData surface;public Box box;public int owner;public bool shell;public int face; public Color color; public bool authored; public Piece(Box b,int o,bool s,int f){box=b;owner=o;shell=s;face=f;color=Color.white;authored=false;solidId=null;hazard=false;surface=null;}}
 public static class Geometry {
  public static List<Piece> Build(List<Block> blocks,List<int> order){
   var result=new List<Piece>();
   for(int rank=0;rank<order.Count;rank++){
    Block b=blocks.Find(x=>x.id==order[rank]);
+   var openings=BoundaryOpenings(b,blocks);
    if(b.definition!=null){
     foreach(var solid in b.definition.solids){
      var parts=new List<Box>{solid.box.Move(b.pos)};
      int face=solid.face;
-     if(face>=0 && face!=2){
-      int axis=face/2;bool high=face%2==1;float plane=high?b.Bounds.max[axis]:b.Bounds.min[axis];
-      foreach(var other in blocks){if(other.id==b.id)continue;
-       if(high?other.Bounds.max[axis]>plane+.00001f:other.Bounds.min[axis]<plane-.00001f)parts=Box.Cut(parts,other.Bounds);
-      }
-     }
-     int start=result.Count;Emit(result,parts,b,blocks,order,rank,face>=0,face);
-     for(int n=start;n<result.Count;n++){var piece=result[n];piece.authored=true;piece.color=solid.color;result[n]=piece;}
+     if(!solid.ignoreOverlap&&face>=0&&face!=2)foreach(var opening in openings)parts=Box.Cut(parts,opening);
+     int start=result.Count;Emit(result,parts,b,blocks,order,solid.ignoreOverlap?0:rank,face>=0,face);
+     for(int n=start;n<result.Count;n++){var piece=result[n];piece.authored=true;piece.color=solid.color;piece.solidId=solid.id;piece.hazard=solid.hazard;piece.surface=solid.surface;result[n]=piece;}
     }
     continue;
    }
@@ -69,16 +65,44 @@ public static class Geometry {
    for(int face=0;face<6;face++){
     Box slab=b.Bounds;int axis=face/2;bool high=face%2==1;
     if(high)slab.min[axis]=slab.max[axis]-.18f;else slab.max[axis]=slab.min[axis]+.18f;
-    var parts=new List<Box>{slab};float plane=high?b.Bounds.max[axis]:b.Bounds.min[axis];
-    // Remove only internal union boundaries. Coplanar outer walls survive.
-    // Floors are owned walkable platforms, not removable internal side walls.
-    foreach(var other in blocks){if(face==2||other.id==b.id)continue;
-     if(high?other.Bounds.max[axis]>plane+.00001f:other.Bounds.min[axis]<plane-.00001f)parts=Box.Cut(parts,other.Bounds);
-    }
+    var parts=new List<Box>{slab};
+    if(face!=2)foreach(var opening in openings)parts=Box.Cut(parts,opening);
     Emit(result,parts,b,blocks,order,rank,true,face);
    }
   }
   return result;
+ }
+ // An opening is a boundary-surface operation, not a volume intersection.
+ // Project its footprint through the authored slab's entire thickness, even
+ // when rooms overlap by less than that thickness (or touch exactly).
+ static List<Box> BoundaryOpenings(Block block,List<Block> blocks){
+  var openings=new List<Box>();
+  if(block.definition!=null){
+   foreach(var solid in block.definition.solids)if(!solid.ignoreOverlap&&solid.face>=0&&solid.face!=2)
+    AddOpenings(openings,solid.box.Move(block.pos),block,blocks,solid.face);
+  }else for(int face=0;face<6;face++){
+   if(face==2)continue;var slab=block.Bounds;int axis=face/2;
+   if(face%2==1)slab.min[axis]=slab.max[axis]-.18f;else slab.max[axis]=slab.min[axis]+.18f;
+   AddOpenings(openings,slab,block,blocks,face);
+  }
+  return openings;
+ }
+ // Shell slabs overlap at corners. Apply each opening to every non-floor
+ // shell slab so an adjacent wall/ceiling cannot refill the removed volume.
+ // Floor and Interior solids retain their independent priority ownership.
+ static void AddOpenings(List<Box> openings,Box slab,Block block,List<Block> blocks,int face){
+  int axis=face/2;bool high=face%2==1;
+  float plane=high?block.Bounds.max[axis]:block.Bounds.min[axis];
+  foreach(var other in blocks){
+   if(other.id==block.id)continue;
+   var cutter=other.Bounds;
+   bool crosses=high?cutter.min[axis]<=plane&&cutter.max[axis]>plane+.00001f:
+       cutter.max[axis]>=plane&&cutter.min[axis]<plane-.00001f;
+   if(!crosses)continue; // Keep coplanar exterior faces and separated rooms.
+   cutter.min=Vector3.Max(cutter.min,slab.min);cutter.max=Vector3.Min(cutter.max,slab.max);
+   cutter.min[axis]=slab.min[axis];cutter.max[axis]=slab.max[axis];
+   if(cutter.Size.x>0&&cutter.Size.y>0&&cutter.Size.z>0)openings.Add(cutter);
+  }
  }
  static void Emit(List<Piece> output,List<Box> parts,Block b,List<Block> blocks,List<int> order,int rank,bool shell,int face){
   for(int j=0;j<rank;j++)parts=Box.Cut(parts,blocks.Find(x=>x.id==order[j]).Bounds);

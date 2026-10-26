@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><GeometrySource Condition="'$(GeometrySource)' == ''">../../Assets/Scripts/Geometry.cs</GeometrySource><UnityManagedPath Condition="'$(UnityManagedPath)' == ''">C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Data/Managed/UnityEngine</UnityManagedPath></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="$(GeometrySource)" />
+    <Compile Include="../../Assets/Scripts/BlockAuthoring.cs" />
+    <Compile Include="../../Assets/Scripts/BlockSolid.cs" />
+    <Compile Include="../../Assets/Scripts/BlockGimmick.cs" />
+    <Compile Include="../../Assets/Scripts/BlockAttachment.cs" />
+    <Compile Include="../../Assets/Scripts/AttachedPrefabRegistry.cs" />
+    <Compile Include="../../Assets/Scripts/OverlapPolicy.cs" />
+    <Compile Include="../../Assets/Scripts/SpikeHazard.cs" />
+    <Compile Include="../../Assets/Scripts/SurfaceMotion.cs" />
+    <Compile Include="../../Assets/Scripts/SurfaceMotionProfile.cs" />
+    <Compile Include="../../Assets/Scripts/CoopStageDefinition.cs" />
+    <Compile Include="../../Assets/Scripts/CoopBlockCatalog.cs" />
+    <Compile Include="../../Assets/Scripts/CoopInventoryRules.cs" />
+    <Compile Include="../../Assets/Scripts/CoopNetwork.cs" />
+    <Reference Include="$(UnityManagedPath)/*.dll" />
+  </ItemGroup>
+</Project>
+
