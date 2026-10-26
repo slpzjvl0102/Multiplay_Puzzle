@@ -20,11 +20,12 @@ public sealed class CoopBlockCatalog : ScriptableObject {
     void OnValidate(){foreach(var e in entries??Array.Empty<CatalogEntry>())if(e!=null&&string.IsNullOrWhiteSpace(e.definitionId))e.definitionId=Guid.NewGuid().ToString("N");}
 
 }
+public sealed class BlockPrefabAttribute : PropertyAttribute { }
 [Serializable] public sealed class CatalogEntry {
     public string displayName,definitionId;
     public bool enabled=true;
     [Tooltip("Use a BlockAuthoring Prefab asset. Its solid and gimmick definitions are captured on Play.")]
-    public BlockAuthoring prefab;
+    [BlockPrefab] public BlockAuthoring prefab;
     public Color color=Color.cyan;
     [Min(0)] public int initialCount=3;
 }
