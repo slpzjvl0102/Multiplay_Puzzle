@@ -13,7 +13,7 @@ public static class CoopRenderPriorityTests {
  [MenuItem("Coop/Tests/Render Priority (isolated)")]
  public static void Run(){
   count=0;Directory.CreateDirectory("Verification");File.WriteAllText("Verification/render-priority-verification.txt","");
-  var defs=Enumerable.Range(0,3).Select(i=>AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Blocks/Block"+(char)('A'+i)+".prefab").GetComponent<BlockAuthoring>().Capture()).ToArray();
+  var defs=Enumerable.Range(0,3).Select(i=>AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Tests/LegacyScale/Block"+(char)('A'+i)+".prefab").GetComponent<BlockAuthoring>().Capture()).ToArray();
   var rooms=defs.Select((d,i)=>d.CreateBlock(i,Vector3.zero)).ToList();var materials=defs.Select(d=>new Material(Resources.Load<Material>("Solid"))).ToArray();
   try{
    foreach(var order in new[]{new[]{0,1,2},new[]{2,1,0},new[]{1,0,2}}){

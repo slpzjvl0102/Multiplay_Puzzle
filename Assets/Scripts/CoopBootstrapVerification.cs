@@ -19,7 +19,7 @@ public partial class CoopPrototype {
   while(!link.Connected&&Time.realtimeSinceStartup<until)yield return null;
   if(!link.Connected){Check(false,"Bootstrap peer timeout");FinishBootstrap();yield break;}
   yield return WaitScene(0);
-  var manager=sessionManager;var connection=link;int runtimeId=GetInstanceID(),bodyId=controller.GetInstanceID();
+  var manager=sessionManager;var connection=link;var runtimeBefore=this;var bodyBefore=controller;
   Check(GameSessionManager.Instance==manager&&ReferenceEquals(link,manager.Link),"Singleton owns active TCP transport");
   var boot=manager.gameObject.scene;Check(boot.path=="Assets/Bootstrap.unity"&&boot.isLoaded,"Bootstrap remains loaded beside first Stage");
   var duplicate=new GameObject("Duplicate singleton test").AddComponent<GameSessionManager>();yield return null;
@@ -30,7 +30,7 @@ public partial class CoopPrototype {
   manager.Handle(new CoopWire{type="stageReady",sceneIndex=1,transitionId="stale",transitionSequence=-1});
   Check(manager.Transitioning,"Stale ready packet cannot release loading barrier");
   yield return WaitScene(1);
-  Check(ReferenceEquals(connection,link)&&link.Connected&&GetInstanceID()==runtimeId&&controller.GetInstanceID()==bodyId,"Scene replacement preserves TCP, runtime and player identity");
+  Check(ReferenceEquals(connection,link)&&link.Connected&&ReferenceEquals(this,runtimeBefore)&&ReferenceEquals(controller,bodyBefore),"Scene replacement preserves TCP, runtime and player identity");
   Check(!oldScene.isLoaded&&!oldCamera&&manager.CurrentScene.path==manager.stages[1].scenePath,"Previous Scene unloaded and Camera rebound to new Stage");
   Check(boot.isLoaded&&SceneManager.sceneCount==2,"Exactly Bootstrap and one Stage remain loaded");
   Check(state.stageRunId!=oldRun&&state.stageIndex==1&&!state.won&&state.collected.Length==0&&undo.Count==0&&redo.Count==0,"New Stage resets run ID, objectives and history");
