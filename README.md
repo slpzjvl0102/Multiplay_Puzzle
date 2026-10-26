@@ -60,7 +60,7 @@ Runtime 렌더링도 `state.order`를 따릅니다. 하위 블럭의 외곽선�
 
 ## 현재 제작 크기 — 2026-10-22 변경
 
-Snap 기본값과 Stage1~3 config, 현재 Coop Scene의 Grid Step을 **1 unit**로 변경했습니다. `Assets/Prototype2/Prefabs`의 block 5개 및 `Assets/Prefabs/Blocks`의 block 4개는 **2×2×2 units**입니다. 플레이어 height=1.7/radius=0.27은 유지합니다. 새 기본 Floor/Wall 두께는 0.1이며 DoorRoom은 바닥 위 유효 높이 1.85, 폭 0.9입니다. Key/Exit와 StageRoot는 block이 아니므로 정육면체 변환에서 제외합니다. Scene instance의 기존 위치 및 개별 scale override는 그대로이므로, 기존 맵 간격/내부 Puzzle은 새 크기에 맞춰 다시 배치해야 합니다.
+Snap 기본값과 Stage1~3 config, 현재 Coop Scene의 Grid Step을 **1 unit**로 변경했습니다. `Assets/Prefabs`의 block 5개 및 `Assets/Prefabs/Blocks`의 block 4개는 **2×2×2 units**입니다. 플레이어 height=1.7/radius=0.27은 유지합니다. 새 기본 Floor/Wall 두께는 0.1이며 DoorRoom은 바닥 위 유효 높이 1.85, 폭 0.9입니다. Key/Exit와 StageRoot는 block이 아니므로 정육면체 변환에서 제외합니다. Scene instance의 기존 위치 및 개별 scale override는 그대로이므로, 기존 맵 간격/내부 Puzzle은 새 크기에 맞춰 다시 배치해야 합니다.
 
 `Changed_BlockA`의 Ceiling은 변경 전부터 volume 밖(Y 9.06~9.24)에 있어 Capture가 실패하는 상태였으므로, 축소 시 cube 상단 안쪽으로 맞췄습니다.
 
@@ -74,7 +74,7 @@ Prefab GUID와 자식 구조를 유지했고, 이전 사용자 제작 block의 �
 
 ### 새 Prefab과 config
 
-| 경로 (`Assets/Prototype2/` 기준) | 용도 |
+| 경로 (`Assets/` 기준) | 용도 |
 |---|---|
 | `Prefabs/BasicRoom.prefab` | Floor 및 사방 Boundary Wall을 가진 기본 room |
 | `Prefabs/DoorRoom.prefab` | 폭 2 / 높이 3인 작은 출입구가 있는 room |

@@ -13,7 +13,7 @@ public static class CoopBootstrapPlayTests {
  static double deadline;
  static CoopBootstrapPlayTests(){EditorApplication.playModeStateChanged+=Changed;}
  static void Check(bool ok,string text){File.AppendAllText(Report,(ok?"PASS ":"FAIL ")+text+"\n");if(!ok)throw new Exception(text);}
- static string Digest()=>string.Join("|",Directory.GetFiles("Assets/Prefabs","*.prefab",SearchOption.AllDirectories).Concat(Directory.GetFiles("Assets/Prototype2","*.prefab",SearchOption.AllDirectories)).Concat(new[]{"Assets/Stage01.unity"}).Select(p=>p+Convert.ToBase64String(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p)))));
+ static string Digest()=>string.Join("|",Directory.GetFiles("Assets/Prefabs","*.prefab",SearchOption.AllDirectories).Concat(new[]{"Assets/Stage01.unity"}).Select(p=>p+Convert.ToBase64String(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(p)))));
  [MenuItem("Coop/Bootstrap/Verify Production Play Stop")]
  public static void Run(){
   if(EditorApplication.isPlaying||SceneManager.GetActiveScene().isDirty)throw new InvalidOperationException("Run with a saved Scene and Play stopped");

@@ -8,7 +8,7 @@ using PriorityVolumes;
 
 // Creates only missing assets in dedicated folders; never overwrites authored maps.
 public static class CoopPrototype2Assets {
- public const string Root="Assets/Prototype2", Tests="Assets/Tests/Prototype2", Fixture=Tests+"/Prototype2Fixture.unity";
+ public const string Root="Assets", Tests="Assets/Tests/Prototype2", Fixture=Tests+"/Prototype2Fixture.unity";
  static T Asset<T>(string path,Action<T> init) where T:ScriptableObject {
   var a=AssetDatabase.LoadAssetAtPath<T>(path);if(a)return a;
   a=ScriptableObject.CreateInstance<T>();init(a);AssetDatabase.CreateAsset(a,path);return a;

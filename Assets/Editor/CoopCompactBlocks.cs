@@ -36,11 +36,11 @@ public static class CoopCompactBlocks {
   if(EditorApplication.isPlaying||SceneManager.GetActiveScene().isDirty)throw new InvalidOperationException("Requires stopped, saved Scene");
   if(Directory.Exists(Legacy))throw new InvalidOperationException("Migration already performed; do not run twice");
   Directory.CreateDirectory(Legacy);AssetDatabase.Refresh();
-  var paths=AssetDatabase.FindAssets("t:Prefab",new[]{"Assets/Prefabs/Blocks","Assets/Prototype2/Prefabs"}).Select(AssetDatabase.GUIDToAssetPath).Where(p=>AssetDatabase.LoadAssetAtPath<GameObject>(p).GetComponent<BlockAuthoring>()).ToArray();
+  var paths=AssetDatabase.FindAssets("t:Prefab",new[]{"Assets/Prefabs"}).Select(AssetDatabase.GUIDToAssetPath).Where(p=>AssetDatabase.LoadAssetAtPath<GameObject>(p).GetComponent<BlockAuthoring>()).ToArray();
   var copies=new Dictionary<string,string>();
   foreach(var path in paths){var dest=Legacy+"/"+Path.GetFileName(path);if(!AssetDatabase.CopyAsset(path,dest))throw new Exception("Copy failed: "+path);copies[path]=dest;}
   // Existing regression fixtures intentionally continue testing their recorded large layout.
-  foreach(var path in new[]{"Assets/Tests/InventoryFixtures/TestCatalog.asset","Assets/Prototype2/Config/BasicCatalog.asset"}){
+  foreach(var path in new[]{"Assets/Tests/InventoryFixtures/TestCatalog.asset","Assets/Config/BasicCatalog.asset"}){
    var dest=path.Contains("Prototype2/Config")?Legacy+"/BasicCatalog.asset":path;
    if(dest!=path)AssetDatabase.CopyAsset(path,dest);
    var catalog=AssetDatabase.LoadAssetAtPath<CoopBlockCatalog>(dest);
@@ -59,7 +59,7 @@ public static class CoopCompactBlocks {
   }
   SceneManager.SetActiveScene(original);
   foreach(var path in paths){var g=PrefabUtility.LoadPrefabContents(path);try{Resize(g);PrefabUtility.SaveAsPrefabAsset(g,path);}finally{PrefabUtility.UnloadPrefabContents(g);}}
-  foreach(var guid in AssetDatabase.FindAssets("t:CoopStageDefinition",new[]{"Assets/Prototype2/Config"})){
+  foreach(var guid in AssetDatabase.FindAssets("t:CoopStageDefinition",new[]{"Assets/Config"})){
    var def=AssetDatabase.LoadAssetAtPath<CoopStageDefinition>(AssetDatabase.GUIDToAssetPath(guid));def.grid.step=1;EditorUtility.SetDirty(def);AssetDatabase.SaveAssetIfDirty(def);
   }
   foreach(var root in original.GetRootGameObjects())foreach(var map in root.GetComponentsInChildren<CoopMapAuthoring>(true)){map.grid.step=1;EditorUtility.SetDirty(map);}
@@ -69,12 +69,12 @@ public static class CoopCompactBlocks {
  [MenuItem("Coop/Prototype 2/Verify Compact Block Dimensions")]
  public static void Verify(){
   var lines=new List<string>();
-  foreach(var guid in AssetDatabase.FindAssets("t:Prefab",new[]{"Assets/Prefabs/Blocks","Assets/Prototype2/Prefabs"})){
+  foreach(var guid in AssetDatabase.FindAssets("t:Prefab",new[]{"Assets/Prefabs"})){
    var path=AssetDatabase.GUIDToAssetPath(guid);foreach(var block in AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<BlockAuthoring>(true)){
    var d=block.Capture();if(Vector3.Distance(d.bounds.Size,Vector3.one*2)>.0001f)throw new Exception(path+" is not 2x2x2");lines.Add("PASS 2x2x2 and valid Capture: "+path);}
   }
   if(new StageGrid().step!=1)throw new Exception("Default Snap must be 1");lines.Add("PASS default Snap=1");
-  var door=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prototype2/Prefabs/DoorRoom.prefab");
+  var door=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/DoorRoom.prefab");
   if(door.transform.Find("Door Right").localPosition.x-door.transform.Find("Door Right").localScale.x/2<.45f-.001f)throw new Exception("Door too narrow");
   lines.Add("PASS Door clearance 0.9 wide x 1.85 above floor (body 0.54 x 1.7)");
   Directory.CreateDirectory("Verification");File.WriteAllLines("Verification/compact-blocks.txt",lines);
