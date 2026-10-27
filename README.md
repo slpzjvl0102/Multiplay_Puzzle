@@ -1,11 +1,11 @@
 # Priority Volumes Coop
 
-Unity 6000.3.10f1 기반 2인 협동 prototype입니다. Host는 블럭 배치와 우선순위를 조정하고, Join은 내부를 탐색합니다.
+Unity 6000.6.0f1 + URP 17.6.0 기반 2인 협동 prototype입니다. Host는 블럭 배치와 우선순위를 조정하고, Join은 내부를 탐색합니다.
 
 ## 프로젝트 실행
 
 1. 저장소를 clone하고 Unity Hub에서 프로젝트 폴더를 추가합니다.
-2. Unity 6000.3.10f1로 열고 Package import가 끝날 때까지 기다립니다. Unity MCP의 Git dependency를 받으려면 Git과 인터넷 연결이 필요합니다.
+2. Unity 6000.6.0f1로 열고 Package import가 끝날 때까지 기다립니다. Unity MCP의 Git dependency를 받으려면 Git과 인터넷 연결이 필요합니다.
 3. `Assets/Bootstrap.unity`를 열어 Play합니다. 맵 편집은 `Assets/Stage01.unity`에서 진행합니다.
 4. 두 실행 instance에서 각각 Host와 Join을 선택합니다. 같은 PC에서는 `127.0.0.1`, 기본 TCP 포트는 `27841`입니다.
 
@@ -196,3 +196,11 @@ SpikeFloor의 Floor에도 SpikeHazard가 적용되어 일반 바닥 접촉도 Re
 검증 결과는 Verification/PlaytestFixes에 있습니다. 겹침 관련 74개 검사, 기존 경계 67개/렌더 15개 회귀 검사, Play Mode의 Key/Exit·카메라 이동·바닥 위험 판정 32개 검사를 통과했습니다. 화면에서 실제 WASD 조작 감각과 사용자가 제보한 위치를 재플레이하는 확인은 별도입니다.
 
 현재 Stage01의 Windows Build 성공(errors=0). 새 Build 두 process를 실제 TCP로 연결하여 블럭 3개, geometry 일치 및 Host revision acknowledgment를 확인했습니다. 실행 파일: work/StagePlayer/Coop.exe.
+
+## URP 전환 — 2026-10-27
+
+이 프로젝트는 URP를 기본 Render Pipeline으로 사용합니다. Graphics와 모든 Quality Level은 Assets/Settings/Rendering/CoopURP.asset을 참조합니다. 기존 Material 12개는 GUID와 색상을 유지하며 Lit/Unlit Shader로 전환했고, Runtime 색상과 Exit 상태 표시는 _BaseColor를 사용합니다. LineRenderer는 vertex color를 지원하는 URP Particles/Unlit Material을 사용합니다.
+
+Prefab과 Scene의 배치/크기/Collider 데이터 및 겹침 Geometry 로직은 변경하지 않았습니다. Coop > Verification > URP Assets and Geometry에서 Pipeline/Material과 경계·겹침·Priority·Key/Exit 회귀 검사를 실행할 수 있습니다. 실제 GPU 렌더 검증에서는 동일 위치 두 블럭의 Priority 반전, 외곽선 색상, Exit 상태 색상 및 생성 fragment와 Collider 일치를 확인했습니다. 로컬 검증 결과는 Verification/URP에 있습니다.
+
+원본 프로젝트에서도 Unity 6000.6.0f1 import 및 회귀 검사, Windows Build(errors=0)를 완료했습니다. work/StagePlayer/Coop.exe의 두 process를 TCP로 연결하여 Stage01 블럭 3개와 geometry 일치, Host revision acknowledgment를 확인했습니다. 기존 Prefab/Scene 25개는 파일 hash가 변경 전과 같습니다.

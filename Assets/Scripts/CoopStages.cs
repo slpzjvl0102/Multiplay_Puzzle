@@ -57,7 +57,7 @@ public partial class CoopPrototype {
    var go=Instantiate(registry.Resolve(a.prefabId),clues.transform);go.name="Attached "+AttachmentId(owner,a);go.SetActive(true);
    go.transform.SetPositionAndRotation(state.positions[owner]+a.position,a.rotation);go.transform.localScale=a.scale;
    foreach(var t in go.GetComponentsInChildren<Transform>(true))t.gameObject.layer=9;
-   foreach(var r in go.GetComponentsInChildren<Renderer>(true)){r.enabled=!host;if(a.objective==AttachedObjective.Exit){var props=new MaterialPropertyBlock();props.SetColor("_Color",state.signal?Color.green:Color.red);r.SetPropertyBlock(props);}}
+   foreach(var r in go.GetComponentsInChildren<Renderer>(true)){r.enabled=!host;if(a.objective==AttachedObjective.Exit){var props=new MaterialPropertyBlock();props.SetColor("_BaseColor",state.signal?Color.green:Color.red);r.SetPropertyBlock(props);}}
    // Trigger/collision and interaction share AttachmentActive. These objects
    // never receive clipping-result ownership from another block.
   }

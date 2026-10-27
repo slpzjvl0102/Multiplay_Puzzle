@@ -31,7 +31,7 @@ public partial class CoopPrototype:MonoBehaviour {
   cam=authoring.roleCamera;
   colors=initialWorld.definitions.Select(d=>d.color).ToArray();
   lookYaw=initialWorld.yaw;lookPitch=initialWorld.pitch;
-  mats=colors.Select(c=>{var m=new Material(CoopRenderAssets.Solid);m.color=c;m.SetFloat("_Glossiness",.1f);return m;}).ToArray();lineMat=new Material(Resources.Load<Material>("Line"));
+  mats=colors.Select(c=>{var m=new Material(CoopRenderAssets.Solid);m.color=c;m.SetFloat("_Smoothness",.1f);return m;}).ToArray();lineMat=new Material(Resources.Load<Material>("Line"));
   controller=new GameObject("Explorer body").AddComponent<CharacterController>();controller.transform.SetParent(transform);controller.height=1.7f;controller.radius=.27f;controller.center=Vector3.up*.85f;controller.stepOffset=.3f;controller.skinWidth=.025f;
   ResetWorld(false);if(args.Contains("--host"))StartHost();else if(args.Contains("--join"))StartJoin();
  }
@@ -46,7 +46,7 @@ public partial class CoopPrototype:MonoBehaviour {
  bool Supported()=>Physics.Raycast(state.body+Vector3.up*.08f,Vector3.down,.35f,1<<8);
  void Rebuild(bool checkObserver=true){UpdatePalette();CoopRenderPriority.Apply(mats,state.order);NormalizeSelection();blocks=state.positions.Select((p,i)=>state.definitions[i].CreateBlock(i,p)).ToList();pieces=Geometry.Build(blocks,state.order.ToList());
   if(root){root.SetActive(false);Destroy(root);}root=new GameObject("Authoritative clipped solids");root.transform.SetParent(transform);
-  foreach(var p in pieces){var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=$"Owner {p.owner} / {(p.shell?"shell":"interior")}";o.layer=8;o.transform.SetParent(root.transform);o.transform.position=p.box.Center;o.transform.localScale=p.box.Size;var renderer=o.GetComponent<Renderer>();renderer.sharedMaterial=mats[p.owner];if(p.authored){var properties=new MaterialPropertyBlock();properties.SetColor("_Color",p.color);renderer.SetPropertyBlock(properties);}renderer.enabled=!host||p.shell;var owner=o.AddComponent<CoopPieceOwner>();owner.id=p.owner;owner.solidId=p.solidId;owner.surface=p.surface;owner.hazard=p.hazard;}
+  foreach(var p in pieces){var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=$"Owner {p.owner} / {(p.shell?"shell":"interior")}";o.layer=8;o.transform.SetParent(root.transform);o.transform.position=p.box.Center;o.transform.localScale=p.box.Size;var renderer=o.GetComponent<Renderer>();renderer.sharedMaterial=mats[p.owner];if(p.authored){var properties=new MaterialPropertyBlock();properties.SetColor("_BaseColor",p.color);renderer.SetPropertyBlock(properties);}renderer.enabled=!host||p.shell;var owner=o.AddComponent<CoopPieceOwner>();owner.id=p.owner;owner.solidId=p.solidId;owner.surface=p.surface;owner.hazard=p.hazard;}
   Physics.SyncTransforms();bodyBlocked=BodyPenetrates();DrawEdges();BuildClues();
   if(host&&state.control&&checkObserver&&!InteriorNavigation.Connected(BodyEye,state.observer,blocks,pieces)){state.observer=BodyEye;notice="연결된 내부 통로가 끊겨 관찰 시점을 몸으로 복귀시켰습니다";}
  }
@@ -72,7 +72,7 @@ public partial class CoopPrototype:MonoBehaviour {
    }
   state.revision++;BuildClues();Publish();
  }
- void AddClue(Vector3 p,int owner,Color color,string text,bool ignoreOverlap=false){if(!ignoreOverlap&&Geometry.Owner(p,blocks,state.order.ToList())!=owner)return;var o=GameObject.CreatePrimitive(PrimitiveType.Sphere);o.name=text;o.transform.SetParent(clues.transform);o.transform.position=p;o.transform.localScale=Vector3.one*.55f;Destroy(o.GetComponent<Collider>());var renderer=o.GetComponent<Renderer>();renderer.sharedMaterial=mats[owner];var properties=new MaterialPropertyBlock();properties.SetColor("_Color",color);renderer.SetPropertyBlock(properties);}
+ void AddClue(Vector3 p,int owner,Color color,string text,bool ignoreOverlap=false){if(!ignoreOverlap&&Geometry.Owner(p,blocks,state.order.ToList())!=owner)return;var o=GameObject.CreatePrimitive(PrimitiveType.Sphere);o.name=text;o.transform.SetParent(clues.transform);o.transform.position=p;o.transform.localScale=Vector3.one*.55f;Destroy(o.GetComponent<Collider>());var renderer=o.GetComponent<Renderer>();renderer.sharedMaterial=mats[owner];var properties=new MaterialPropertyBlock();properties.SetColor("_BaseColor",color);renderer.SetPropertyBlock(properties);}
  void Save(){lastWheel=-100;undo.Push(state.Copy());redo.Clear();}
  bool Restore(CoopWorld old){if(!CoopInventoryRules.TryRestore(state,old,out var restored)){notice="현재 잠금 상태에서 복원할 수 없습니다";return false;}CancelPreview();EndPlacementGesture();state=restored;Rebuild();Publish();SyncFields();return true;}
  void Undo(){if(!CanEdit||undo.Count==0)return;var current=state.Copy();if(Restore(undo.Peek())){undo.Pop();redo.Push(current);notice="배치 Undo · 몸과 잠금 집합은 고정";}}
