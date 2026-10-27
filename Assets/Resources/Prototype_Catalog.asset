@@ -17,5 +17,5 @@ MonoBehaviour:
     definitionId: 5312597115cc40018f7ff6579e3939d9
     enabled: 1
     prefab: {fileID: 4240389823339220525, guid: 9444a797669fea142a730d47cf33fadf, type: 3}
-    color: {r: 0, g: 0, b: 0, a: 0}
+    color: {r: 0.8867924, g: 0.82997197, b: 0.36391956, a: 0}
     initialCount: 1

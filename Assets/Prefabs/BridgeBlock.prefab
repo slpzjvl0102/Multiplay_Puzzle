@@ -72,7 +72,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edfa57453becae443ad6f0e071db60ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PriorityVolumes.BlockAuthoring
-  priority: 0
+  priority: 1
   color: {r: 0.1177857, g: 0.6851479, b: 0.8792453, a: 1}
 --- !u!1 &1217679969185677269
 GameObject:
