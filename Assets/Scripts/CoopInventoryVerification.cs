@@ -19,7 +19,7 @@ public partial class CoopPrototype {
   Check(state.revision==revision&&undo.Count==history&&GeometryHash()==geometry,"Preview leaves network world, geometry and history unchanged");
   CancelPreview();Check(state.inventory[0]==baseline.inventory[0],"Cancel consumes no inventory");
   BeginPreview(0);previewPosition=new Vector3(24,0,0);previewPointValid=true;Check(ConfirmPlacement(),"Confirm appends block");yield return WaitAck();
-  int first=state.positions.Length-1;Check(first==baseline.positions.Length&&state.order.Last()==first&&state.inventory[0]==baseline.inventory[0]-1,"New ID appended at lowest priority; exactly one item consumed");
+  int first=state.positions.Length-1;Check(first==baseline.positions.Length&&state.order.SequenceEqual(new[]{0,first,1,2})&&state.inventory[0]==baseline.inventory[0]-1,"New ID inserted at authored priority after ties; exactly one item consumed");
   Check(colors.Length==state.positions.Length&&mats.Length==state.positions.Length,"Host palette grows with spawned instances");
   Undo();yield return WaitAck();Check(state.positions.Length==baseline.positions.Length&&state.inventory[0]==baseline.inventory[0],"Creation Undo restores definition count and stock");
   Check(state.body==body&&state.locked.SequenceEqual(locks)&&state.control,"Creation Undo preserves body, control and locks");
@@ -27,7 +27,7 @@ public partial class CoopPrototype {
   BeginPreview(0);previewPosition=new Vector3(34,0,0);previewPointValid=true;ConfirmPlacement();yield return WaitAck();
   int second=state.positions.Length-1;var previous=state.positions[first];selected.Clear();selected.Add(second);active=second;MoveGroup(Vector3.right);yield return WaitAck();
   Check(state.positions[first]==previous&&state.positions[second].x==35,"Same-type instances move independently");
-  var order=(int[])state.order.Clone();Array.Reverse(order);SetOrder(order);yield return WaitAck();Check(state.order[0]==second,"Spawned instance has independent priority");
+  var order=(int[])state.order.Clone();Array.Reverse(order);SetOrder(order);yield return WaitAck();Check(state.order.SequenceEqual(order),"Spawned instances retain explicit runtime priority edits");
   BeginPreview(3);previewPosition=new Vector3(45,0,0);previewPointValid=true;Check(ConfirmPlacement(),"New Prefab catalog type works without runtime code changes");yield return WaitAck();
   Check(state.definitions.Last().bounds.Size==state.catalog[3].block.bounds.Size,"New catalog geometry dimensions retained");
   Check(root.GetComponentsInChildren<Collider>().Length==pieces.Count,"Only clipped piece colliders are active");

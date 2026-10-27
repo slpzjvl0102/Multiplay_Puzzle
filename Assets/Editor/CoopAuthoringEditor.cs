@@ -83,7 +83,7 @@ public static class CoopAuthoringEditor {
 public class BlockAuthoringInspector:Editor {
     public override void OnInspectorGUI() {
         DrawDefaultInspector();
-        EditorGUILayout.HelpBox("Edit Position and positive Scale in Scene. Keep Rotation at zero. Child BlockSolid boxes define actual clipped geometry. Higher Priority wins. Changes made outside Play Mode are used on the next Play.",MessageType.Info);
+        EditorGUILayout.HelpBox("Edit Position, positive Scale and 90-degree axis rotations in Scene (including parents). SolidRole uses the owning block's local axes and is remapped after rotation. Child BlockSolid boxes define actual clipped geometry. Higher Priority wins. Changes outside Play Mode are used on the next Play.",MessageType.Info);
         if(GUILayout.Button("Validate Block")) {
             try { var d=((BlockAuthoring)target).Capture();Debug.Log($"Valid block: {d.solids.Length} solids, {d.gimmicks.Length} gimmicks",target); }
             catch(Exception e){Debug.LogError(e.Message,target);}

@@ -12,7 +12,8 @@ public partial class CoopPrototype {
   if(Input.GetKeyDown(KeyCode.Escape)){HandleEscape();return;}
   bool typing=!string.IsNullOrEmpty(focused)&&focused.StartsWith("position-");
   bool shortcut=Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl)||Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt);
-  PanHostCamera(new Vector2((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),
+  PanHostCamera(new Vector3((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),
+      (Input.GetKey(KeyCode.E)?1:0)-(Input.GetKey(KeyCode.Q)?1:0),
       (Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0)),
       Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift),Time.unscaledDeltaTime,
       ui||typing||dragging||HasPreview||shortcut);
@@ -64,9 +65,10 @@ public partial class CoopPrototype {
    }
   }
  }
- void PanHostCamera(Vector2 input,bool fast,float dt,bool blocked){
+ void PanHostCamera(Vector3 input,bool fast,float dt,bool blocked){
   if(blocked||!host||!started||SceneLoading||dt<=0)return;
-  var direction=Quaternion.Euler(0,yaw,0)*new Vector3(input.x,0,input.y);
+  // Y stays world-up regardless of the orbit camera's pitch/yaw.
+  var direction=Quaternion.Euler(0,yaw,0)*input;
   focus+=Vector3.ClampMagnitude(direction,1)*(fast?25f:10f)*dt;
  }
 }

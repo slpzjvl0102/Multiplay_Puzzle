@@ -13,7 +13,7 @@ Unity 6000.6.0f1 + URP 17.6.0 기반 2인 협동 prototype입니다. Host는 블
 
 - `Coop Map > Authoring - Original Blocks`의 Prefab instance를 편집합니다.
 - `Assets/Prefabs/Blocks`에 BlockA, BlockB, BlockC 원본 Prefab이 있습니다. 자식 Shell, Interior, Gimmicks에서 벽·바닥·내부 구조·기믹을 수정합니다.
-- Transform의 Position과 양수 Scale로 위치와 크기를 조절합니다. 현재 clipping은 axis-aligned box만 지원하므로 Rotation은 0으로 유지합니다.
+- Transform의 Position과 양수 Scale로 위치와 크기를 조절합니다. Rotation은 X/Y/Z 각 축의 90° 단위로 설정할 수 있습니다. 부모와 BlockSolid의 Rotation도 90° 단위를 사용하고 Scale은 양수로 유지합니다.
 - `BlockAuthoring.Priority`는 큰 값이 우선하며, 동률이면 Hierarchy 순서로 결정합니다.
 - `BlockSolid`의 BoxCollider가 실제 clipping과 충돌 geometry의 원본입니다. 임의 Mesh Boolean은 지원하지 않습니다.
 - `BlockGimmick`에서 Signal/Exit와 상호작용 거리를 설정합니다.
@@ -210,3 +210,19 @@ Prefab과 Scene의 배치/크기/Collider 데이터 및 겹침 Geometry 로직�
 Bootstrap의 GameSessionManager.Stages에 Stage Id, Display Name, Scene Path를 입력하고 Scene을 저장하면, 저장된 Stage Scene이 Build Profiles의 공통 Scene List에 자동 추가됩니다. 현재 활성 Build Profile이 별도 Scene List를 사용하면 그 목록에도 반영됩니다. 등록된 Stage는 활성화하고 Bootstrap을 첫 번째로 유지하며, 기존의 다른 Scene 항목은 삭제하지 않습니다.
 
 Editor 시작/스크립트 reload, Scene 저장 및 Project 변경 후에 동기화하며, Play 또는 Build 중에는 자동 변경하지 않습니다. 필요하면 Coop > Bootstrap > Sync Stage Scene List로 즉시 실행할 수 있습니다. Scene 파일만 생성한 경우에는 자동으로 Stage가 되지 않습니다. Bootstrap에 경로를 등록하고 저장해야 하며, 존재하지 않는 경로는 경고 후 건너뜁니다. Scene List 등록은 맵 내용이나 미저장 Scene을 수정하지 않습니다. Build Current Stage Player의 기존 맵 유효성 검사는 그대로 유지됩니다.
+
+## 블럭 90° 회전
+
+BlockAuthoring과 부모/BlockSolid의 90° 단위 회전을 지원합니다. Collider center와 크기를 world 축에 맞춰 Capture하며, SolidRole은 소유 블럭의 로컬 방향으로 지정합니다. 예를 들어 블럭을 뒤집으면 기존 Ceiling이 world Floor가 되어 바닥 유지 규칙을 적용받습니다. 자식 BlockSolid만 회전하면 역할은 자동으로 재지정하지 않으므로 소유 블럭 기준의 올바른 SolidRole을 선택하세요.
+
+회전은 Editor 제작 시 Capture되어 Host snapshot으로 전달됩니다. Runtime에서 블럭을 회전하는 입력 기능은 추가하지 않았습니다. 45° 등 비직각 회전, 부모를 포함한 음수/0 Scale, 부착 Prefab을 position/rotation/scale로 재현할 수 없는 shear는 검증에서 차단합니다. 양수 비균일 Scale과 90° 회전 조합은 지원합니다. Key/Exit의 위치·방향·크기와 블럭 이동 시 상대 위치는 유지됩니다.
+
+검증 메뉴: Coop > Verification > Quarter Turn Blocks. 로컬 결과: Verification/QuarterTurns.
+
+Unity 6000.6.0f1 검증: 회전·예외 조건 1,196개 및 기존 경계/외곽 seam/Priority/Key·Exit 회귀 검사를 통과했습니다. 실제 Stage01→Stage02 전환에서 singleton과 TCP 연결 유지, Host/Join geometry 일치, 생성 Collider 범위와 URP 렌더링을 확인했습니다. 검증 시 사용한 Scene/Prefab 파일은 변경 전과 동일합니다.
+
+Inventory에서 새 블럭을 배치할 때 Prefab의 BlockAuthoring.Priority를 사용합니다. 같은 Priority의 마지막 기존 블럭 뒤부터 검색하여, 더 낮은 Priority의 첫 블럭 앞에 삽입합니다. 해당 위치가 없으면 마지막에 추가합니다. Host가 조정한 기존 블럭들의 상대 순서는 재정렬하지 않습니다. Prefab 변경은 다음 Play/새 Build에서 Capture되며 진행 중 세션의 기존 snapshot에 소급 적용하지 않습니다.
+
+Priority 숫자는 초기 Scene 순서와 새 Inventory 블럭의 삽입 위치를 정할 때만 사용합니다. 초기 동률은 Hierarchy 순서, 추가 동률은 기존 배치 순서를 유지합니다. 이후 Host의 수동 순서 변경은 Runtime order에만 저장되며, 겹침/렌더링/Undo/Redo/동기화는 이 order를 사용합니다. 수동 순서를 Priority 숫자로 자동 재정렬하거나 Prefab Priority를 변경하지 않습니다. 수동 순서와 숫자 순서가 충돌하면 기존 순서와 동률 블럭의 선행 순서를 보존합니다.
+
+배치자 카메라는 WASD 수평 이동과 Q 하강/E 상승을 지원합니다. 기본 10 units/s, Shift 25 units/s이며 동시 입력의 대각선 속도는 제한합니다. 상하 이동은 world Y축 기준이고 블럭이나 탐색자의 위치를 바꾸지 않습니다. UI 위/좌표 입력/블럭 드래그/배치 Preview/Ctrl·Alt 단축키 중에는 카메라 키 이동을 차단합니다.

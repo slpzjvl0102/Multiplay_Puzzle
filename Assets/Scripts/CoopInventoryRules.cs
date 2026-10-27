@@ -8,6 +8,9 @@ namespace PriorityVolumes {
 public static class CoopInventoryRules {
     public const int MaxBlocks=128;
     public const int SnapshotBudget=CoopLink.MaxMessageBytes-65536;
+    // Authored Priority seeds the session only. Runtime edits use CoopWorld.order.
+    public static int[] InitialOrder(BlockDefinition[] definitions)=>Enumerable.Range(0,definitions.Length)
+        .OrderByDescending(i=>definitions[i].priority).ThenBy(i=>i).ToArray();
     public static bool Finite(float f)=>!float.IsNaN(f)&&!float.IsInfinity(f);
     public static bool Finite(Vector3 v)=>Finite(v.x)&&Finite(v.y)&&Finite(v.z);
     static bool ValidBox(Box b)=>Finite(b.min)&&Finite(b.max)&&b.Size.x>0&&b.Size.y>0&&b.Size.z>0;
@@ -43,7 +46,14 @@ public static class CoopInventoryRules {
         candidate.definitions=candidate.definitions.Concat(new[]{candidate.catalog[type].block}).ToArray();
         candidate.positions=candidate.positions.Concat(new[]{position}).ToArray();
         candidate.typeIndices=candidate.typeIndices.Concat(new[]{type}).ToArray();
-        candidate.order=candidate.order.Concat(new[]{id}).ToArray(); // Last = lowest priority.
+        // Seed only the new instance. Existing runtime order is authoritative.
+        // Even after manual reordering, a new tied instance stays after all ties.
+        var order=candidate.order.ToList();
+        int priority=candidate.definitions[id].priority;
+        int afterTies=order.FindLastIndex(existing=>candidate.definitions[existing].priority==priority)+1;
+        int insertion=order.FindIndex(afterTies,existing=>candidate.definitions[existing].priority<priority);
+        order.Insert(insertion<0?order.Count:insertion,id);
+        candidate.order=order.ToArray();
         candidate.blockIds=(candidate.blockIds.Length==id?candidate.blockIds:Enumerable.Range(0,id).Select(i=>"legacy/"+i).ToArray()).Concat(new[]{Guid.NewGuid().ToString("N")}).ToArray();
         candidate.inventory[type]--;candidate.revision++;candidate.placementRevision++;
         if(!Valid(candidate)||!FitsWire(candidate)){reason="배치 데이터가 TCP 전송 한도를 초과합니다";return false;}

@@ -47,7 +47,7 @@ public sealed class CoopMapAuthoring : MonoBehaviour {
           grid=config?JsonUtility.FromJson<StageGrid>(JsonUtility.ToJson(config.grid)):new StageGrid(),requireKey=config?config.requireKey:requireKey,pingLifetime=config?config.pingLifetime:5,
           definitions=definitions,positions=sources.Select(b=>b.transform.position).ToArray(),blockIds=sources.Select((b,i)=>id+"/block/"+i).ToArray(),
           catalog=inventory,inventory=entries.Where(e=>e!=null&&e.enabled).Select(e=>e.initialCount).ToArray(),typeIndices=Enumerable.Repeat(-1,sources.Length).ToArray(),
-          order=Enumerable.Range(0,sources.Length).OrderByDescending(i=>definitions[i].priority).ThenBy(i=>i).ToArray(),locked=Array.Empty<int>(),
+          order=CoopInventoryRules.InitialOrder(definitions),locked=Array.Empty<int>(),
           body=spawn.position,observer=spawn.position+Vector3.up*1.5f,yaw=spawn.eulerAngles.y,pitch=Mathf.DeltaAngle(0,spawn.eulerAngles.x),lastSupport=-1};
         if(world.requireKey&&definitions.Sum(d=>d.attachments.Count(a=>a.objective==AttachedObjective.Key))!=1)throw new InvalidOperationException("Stage requires exactly one authored Key");
         if(world.requireKey&&!definitions.Any(d=>d.attachments.Any(a=>a.objective==AttachedObjective.Exit)))throw new InvalidOperationException("Stage requires an Exit");

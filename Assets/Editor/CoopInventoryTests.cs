@@ -66,7 +66,7 @@ public static class CoopInventoryTests {
    Check(!CoopInventoryRules.TryPlace(w,4,Vector3.zero,true,out _,out _),"Zero stock rejected");
    Check(JsonUtility.ToJson(w)==originalJson,"Rejected placement is atomic");
    Check(CoopInventoryRules.TryPlace(w,0,new Vector3(24,0,0),true,out var first,out _),"First placement accepted");
-   Check(first.positions.Length==4&&first.order.Last()==3&&first.inventory[0]==2,"Append ID and lowest priority with one item consumed");
+   Check(first.positions.Length==4&&first.order.SequenceEqual(new[]{0,3,1,2})&&first.inventory[0]==2,"Append ID at authored priority after existing ties; consume one item");
    Check(CoopInventoryRules.TryPlace(first,0,new Vector3(34,0,0),true,out var second,out _),"Same type placed twice");
    second.positions[4]+=Vector3.right;Check(second.positions[3]==new Vector3(24,0,0)&&second.positions[4]==new Vector3(35,0,0),"Instance positions are independent");
    second.control=true;second.session=8;second.locked=new[]{0};second.body=new Vector3(1,2,3);second.signal=true;second.observer=Vector3.one;
