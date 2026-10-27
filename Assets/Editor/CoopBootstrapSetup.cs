@@ -64,6 +64,7 @@ public static class CoopBootstrapSetup {
    throw new BuildFailedException("현재 Scene 변경사항을 저장한 뒤 Build하세요. 저장된 Stage를 사용합니다.");
   AssetDatabase.SaveAssets();
   var scenes=CurrentStageScenes();
+  CoopSceneListSync.Sync();
   var solid=CoopRenderAssets.Solid;
   const string output="work/StagePlayer/Coop.exe";
   Directory.CreateDirectory("work/StagePlayer");Directory.CreateDirectory("Verification");

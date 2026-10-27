@@ -204,3 +204,9 @@ SpikeFloor의 Floor에도 SpikeHazard가 적용되어 일반 바닥 접촉도 Re
 Prefab과 Scene의 배치/크기/Collider 데이터 및 겹침 Geometry 로직은 변경하지 않았습니다. Coop > Verification > URP Assets and Geometry에서 Pipeline/Material과 경계·겹침·Priority·Key/Exit 회귀 검사를 실행할 수 있습니다. 실제 GPU 렌더 검증에서는 동일 위치 두 블럭의 Priority 반전, 외곽선 색상, Exit 상태 색상 및 생성 fragment와 Collider 일치를 확인했습니다. 로컬 검증 결과는 Verification/URP에 있습니다.
 
 원본 프로젝트에서도 Unity 6000.6.0f1 import 및 회귀 검사, Windows Build(errors=0)를 완료했습니다. work/StagePlayer/Coop.exe의 두 process를 TCP로 연결하여 Stage01 블럭 3개와 geometry 일치, Host revision acknowledgment를 확인했습니다. 기존 Prefab/Scene 25개는 파일 hash가 변경 전과 같습니다.
+
+## Stage Scene List 자동 등록
+
+Bootstrap의 GameSessionManager.Stages에 Stage Id, Display Name, Scene Path를 입력하고 Scene을 저장하면, 저장된 Stage Scene이 Build Profiles의 공통 Scene List에 자동 추가됩니다. 현재 활성 Build Profile이 별도 Scene List를 사용하면 그 목록에도 반영됩니다. 등록된 Stage는 활성화하고 Bootstrap을 첫 번째로 유지하며, 기존의 다른 Scene 항목은 삭제하지 않습니다.
+
+Editor 시작/스크립트 reload, Scene 저장 및 Project 변경 후에 동기화하며, Play 또는 Build 중에는 자동 변경하지 않습니다. 필요하면 Coop > Bootstrap > Sync Stage Scene List로 즉시 실행할 수 있습니다. Scene 파일만 생성한 경우에는 자동으로 Stage가 되지 않습니다. Bootstrap에 경로를 등록하고 저장해야 하며, 존재하지 않는 경로는 경고 후 건너뜁니다. Scene List 등록은 맵 내용이나 미저장 Scene을 수정하지 않습니다. Build Current Stage Player의 기존 맵 유효성 검사는 그대로 유지됩니다.
