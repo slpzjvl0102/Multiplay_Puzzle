@@ -10,7 +10,10 @@ namespace PriorityVolumes
 {
     public partial class CoopPrototype : MonoBehaviour
     {
-        const float Eye = 1.5f, LockTolerance = .001f;
+        CoopRuleValues rules;
+        // Loaded lazily so Editor tests that add the component without Start still work.
+        CoopRuleValues Rules => rules ?? (rules = CoopGameRules.LoadValues());
+        float Eye => Rules.eyeHeight;
         CoopLink link = new CoopLink();
         CoopWorld state;
         List<Block> blocks = new List<Block>();
@@ -18,6 +21,7 @@ namespace PriorityVolumes
         Camera cam;
         CharacterController controller;
         GameObject root, edges, clues;
+        readonly CoopPieceView pieceView = new CoopPieceView();
         Material[] mats;
         Material lineMat;
         bool host, started, clearFocus, dragging, photoPending, verification, probe, photoCapture;
@@ -34,7 +38,9 @@ namespace PriorityVolumes
         float dragPixels;
         HashSet<int> selected = new HashSet<int> { 0 };
         string[] xyz = { "0", "0", "0" };
-        Stack<CoopWorld> undo = new Stack<CoopWorld>(), redo = new Stack<CoopWorld>();
+        readonly CoopEditHistory history = new CoopEditHistory();
+        Stack<CoopWorld> undo => history.undo;
+        Stack<CoopWorld> redo => history.redo;
         Color[] colors = { new Color(.16f, .78f, .98f), new Color(1, .55f, .23f), new Color(.72f, .45f, 1) };
         GUIStyle title, heading, label, small, button, input;
         bool styles;
@@ -94,11 +100,11 @@ namespace PriorityVolumes
             lineMat = new Material(Resources.Load<Material>("Line"));
             controller = new GameObject("Explorer body").AddComponent<CharacterController>();
             controller.transform.SetParent(transform);
-            controller.height = 1.7f;
-            controller.radius = .27f;
-            controller.center = Vector3.up * .85f;
-            controller.stepOffset = .3f;
-            controller.skinWidth = .025f;
+            controller.height = Rules.bodyHeight;
+            controller.radius = Rules.bodyRadius;
+            controller.center = Vector3.up * (Rules.bodyHeight * .5f);
+            controller.stepOffset = Rules.stepOffset;
+            controller.skinWidth = Rules.skinWidth;
             ResetWorld(false);
             if (args.Contains("--host"))
                 StartHost();
@@ -166,8 +172,7 @@ namespace PriorityVolumes
             lookYaw = state.yaw;
             lookPitch = state.pitch;
             Teleport(state.body);
-            undo.Clear();
-            redo.Clear();
+            history.Clear();
             selected = new HashSet<int> { 0 };
             active = 0;
             Rebuild(false);
@@ -195,6 +200,13 @@ namespace PriorityVolumes
 
         bool Supported() => Physics.Raycast(state.body + Vector3.up * .08f, Vector3.down, .35f, 1 << 8);
 
+        // Line of sight from the explorer's eye to a point, blocked by clipped solids.
+        bool OccludedFromEye(Vector3 target)
+        {
+            var aim = target - BodyEye;
+            return Physics.Raycast(BodyEye, aim.normalized, aim.magnitude, 1 << 8, QueryTriggerInteraction.Ignore);
+        }
+
         void Rebuild(bool checkObserver = true)
         {
             UpdatePalette();
@@ -202,36 +214,9 @@ namespace PriorityVolumes
             NormalizeSelection();
             blocks = state.positions.Select((p, i) => state.definitions[i].CreateBlock(i, p)).ToList();
             pieces = Geometry.Build(blocks, state.order.ToList());
-            if (root)
-            {
-                root.SetActive(false);
-                Destroy(root);
-            }
-            root = new GameObject("Authoritative clipped solids");
-            root.transform.SetParent(transform);
-            foreach (var p in pieces)
-            {
-                var o = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                o.name = $"Owner {p.owner} / {(p.shell ? "shell" : "interior")}";
-                o.layer = 8;
-                o.transform.SetParent(root.transform);
-                o.transform.position = p.box.Center;
-                o.transform.localScale = p.box.Size;
-                var renderer = o.GetComponent<Renderer>();
-                renderer.sharedMaterial = mats[p.owner];
-                if (p.authored)
-                {
-                    var properties = new MaterialPropertyBlock();
-                    properties.SetColor("_BaseColor", p.color);
-                    renderer.SetPropertyBlock(properties);
-                }
-                renderer.enabled = !host || p.shell;
-                var owner = o.AddComponent<CoopPieceOwner>();
-                owner.id = p.owner;
-                owner.solidId = p.solidId;
-                owner.surface = p.surface;
-                owner.hazard = p.hazard;
-            }
+            // Piece objects (collision + rendering) are owned by CoopPieceView.
+            // `root` stays a field because Editor verification reads it by reflection.
+            root = pieceView.Build(transform, pieces, mats, host);
             Physics.SyncTransforms();
             bodyBlocked = BodyPenetrates();
             DrawEdges();
@@ -305,25 +290,7 @@ namespace PriorityVolumes
         {
             if (TryAttachedInteraction() || state.requireKey || state.stagePhase != "Playing")
                 return;
-            foreach (var kind in new[] { GimmickKind.Signal, GimmickKind.Exit })
-                for (int i = 0; i < state.definitions.Length; i++)
-                    foreach (var g in state.definitions[i].gimmicks)
-                    {
-                        var p = state.positions[i] + g.position;
-                        if (g.kind != kind || Vector3.Distance(state.body, p) >= g.radius || (!g.ignoreOverlap && Geometry.Owner(p, blocks, state.order.ToList()) != i) || Physics.Raycast(BodyEye, (p - BodyEye).normalized, Vector3.Distance(p, BodyEye), 1 << 8, QueryTriggerInteraction.Ignore))
-                            continue;
-                        if (kind == GimmickKind.Signal)
-                            state.signal = true;
-                        else if (state.signal)
-                        {
-                            state.won = true;
-                            if (sessionManager)
-                            {
-                                state.stagePhase = "Completed";
-                                state.control = false;
-                            }
-                        }
-                    }
+            CoopWorldRules.LegacyGimmickInteraction(state, blocks, OccludedFromEye, sessionManager);
             state.revision++;
             BuildClues();
             Publish();
@@ -349,8 +316,7 @@ namespace PriorityVolumes
         void Save()
         {
             lastWheel = -100;
-            undo.Push(state.Copy());
-            redo.Clear();
+            history.Save(state);
         }
 
         bool Restore(CoopWorld old)
@@ -371,27 +337,17 @@ namespace PriorityVolumes
 
         void Undo()
         {
-            if (!CanEdit || undo.Count == 0)
+            if (!CanEdit)
                 return;
-            var current = state.Copy();
-            if (Restore(undo.Peek()))
-            {
-                undo.Pop();
-                redo.Push(current);
+            if (history.TryUndo(state, Restore))
                 notice = "배치 Undo · 몸과 잠금 집합은 고정";
-            }
         }
 
         void Redo()
         {
-            if (!CanEdit || redo.Count == 0)
+            if (!CanEdit)
                 return;
-            var current = state.Copy();
-            if (Restore(redo.Peek()))
-            {
-                redo.Pop();
-                undo.Push(current);
-            }
+            history.TryRedo(state, Restore);
         }
 
         bool MoveGroup(Vector3 delta, bool save = true) => MoveSelection(delta, save);
@@ -401,9 +357,7 @@ namespace PriorityVolumes
             if (!CanEdit)
                 return;
             Save();
-            state.order = order;
-            state.revision++;
-            state.placementRevision++;
+            CoopWorldRules.ApplyOrder(state, order);
             Rebuild();
             Publish();
             notice = bodyBlocked ? "몸 관통! 배치를 수정하거나 Undo하세요. OFF 불가" : "Priority 적용 · 몸의 world 위치 유지";
@@ -420,19 +374,8 @@ namespace PriorityVolumes
             }
             if (!state.control)
             {
-                state.control = true;
-                state.session++;
-                var locked = new List<int>();
-                Vector3 eye = BodyEye;
-                foreach (var b in blocks)
-                    if (eye.x >= b.Bounds.min.x - LockTolerance && eye.x <= b.Bounds.max.x + LockTolerance && eye.y >= b.Bounds.min.y - LockTolerance && eye.y <= b.Bounds.max.y + LockTolerance && eye.z >= b.Bounds.min.z - LockTolerance && eye.z <= b.Bounds.max.z + LockTolerance)
-                        locked.Add(b.id);
-                if (locked.Count == 0 && state.lastSupport >= 0 && state.lastSupport < blocks.Count)
-                    locked.Add(state.lastSupport);
-                state.locked = locked.ToArray();
-                state.observer = eye;
-                undo.Clear();
-                redo.Clear();
+                CoopWorldRules.EnterControl(state, blocks, BodyEye, Rules.lockTolerance);
+                history.Clear();
                 notice = "컨트롤 ON · 몸 고정 / 탐색자 관찰 비행 / 빨강 모서리 이동 잠금";
             }
             else
@@ -443,9 +386,7 @@ namespace PriorityVolumes
                     notice = "몸이 벽/기둥에 관통했습니다. 컨트롤 OFF를 거부합니다. 배치 수정 또는 Undo하세요";
                     return;
                 }
-                state.control = false;
-                state.locked = new int[0];
-                state.observer = BodyEye;
+                CoopWorldRules.ExitControl(state, BodyEye);
                 notice = Supported() ? "컨트롤 OFF · 몸으로 보행 재개" : "컨트롤 OFF · 바닥 없음: 탐색자가 중력으로 낙하합니다";
             }
             state.revision++;
@@ -805,8 +746,8 @@ namespace PriorityVolumes
                     CaptureMouse();
                 if (link.Connected && Cursor.lockState == CursorLockMode.Locked && Application.isFocused)
                 {
-                    lookYaw += Input.GetAxis("Mouse X") * 2;
-                    lookPitch = Mathf.Clamp(lookPitch - Input.GetAxis("Mouse Y") * 2, -85, 85);
+                    lookYaw += Input.GetAxis("Mouse X") * Rules.explorerLookSensitivity;
+                    lookPitch = Mathf.Clamp(lookPitch - Input.GetAxis("Mouse Y") * Rules.explorerLookSensitivity, -Rules.explorerPitchLimit, Rules.explorerPitchLimit);
                     if (state.control)
                     {
                         Vector3 move = Quaternion.Euler(lookPitch, lookYaw, 0) * new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
@@ -814,7 +755,7 @@ namespace PriorityVolumes
                             move += Vector3.up;
                         if (Input.GetKey(KeyCode.Q))
                             move -= Vector3.up;
-                        observer = InteriorNavigation.Fly(observer, Vector3.ClampMagnitude(move, 1) * 3 * Time.deltaTime, blocks, pieces);
+                        observer = InteriorNavigation.Fly(observer, Vector3.ClampMagnitude(move, 1) * Rules.observerFlySpeed * Time.deltaTime, blocks, pieces);
                     }
                     else
                     {
@@ -832,7 +773,7 @@ namespace PriorityVolumes
                 cam.transform.SetPositionAndRotation(state.control ? observer : controller.transform.position + Vector3.up * Eye, Quaternion.Euler(lookPitch, lookYaw, 0));
                 if (Input.GetKeyDown(KeyCode.F))
                     StartCoroutine(TakePhoto());
-                if (link.Connected && Time.unscaledTime - lastPose > .05f)
+                if (link.Connected && Time.unscaledTime - lastPose > Rules.poseInterval)
                 {
                     lastPose = Time.unscaledTime;
                     Send(new CoopWire { type = "pose", sequence = ++poseSequence, horizontalVelocity = horizontalVelocity, verticalVelocity = vy, revision = state.revision, body = controller.transform.position, observer = observer, yaw = lookYaw, pitch = lookPitch });
@@ -842,7 +783,7 @@ namespace PriorityVolumes
             {
                 UpdatePlacementInput();
             }
-            if (photoPending && Time.unscaledTime - photoSentAt > 8)
+            if (photoPending && Time.unscaledTime - photoSentAt > Rules.photoConfirmTimeout)
             {
                 photoPending = false;
                 photoStatus = "전송 확인 실패 · 다시 촬영 가능 / 기존 사진 유지";
@@ -900,5 +841,6 @@ namespace PriorityVolumes
         public string solidId;
         public bool hazard;
         public SurfaceData surface;
+        public bool shell;
     }
 }

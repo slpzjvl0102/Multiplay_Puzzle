@@ -226,3 +226,12 @@ Inventory에서 새 블럭을 배치할 때 Prefab의 BlockAuthoring.Priority를
 Priority 숫자는 초기 Scene 순서와 새 Inventory 블럭의 삽입 위치를 정할 때만 사용합니다. 초기 동률은 Hierarchy 순서, 추가 동률은 기존 배치 순서를 유지합니다. 이후 Host의 수동 순서 변경은 Runtime order에만 저장되며, 겹침/렌더링/Undo/Redo/동기화는 이 order를 사용합니다. 수동 순서를 Priority 숫자로 자동 재정렬하거나 Prefab Priority를 변경하지 않습니다. 수동 순서와 숫자 순서가 충돌하면 기존 순서와 동률 블럭의 선행 순서를 보존합니다.
 
 배치자 카메라는 WASD 수평 이동과 Q 하강/E 상승을 지원합니다. 기본 10 units/s, Shift 25 units/s이며 동시 입력의 대각선 속도는 제한합니다. 상하 이동은 world Y축 기준이고 블럭이나 탐색자의 위치를 바꾸지 않습니다. UI 위/좌표 입력/블럭 드래그/배치 Preview/Ctrl·Alt 단축키 중에는 카메라 키 이동을 차단합니다.
+
+## 코드 구조 정리 — 2026-11-26
+
+게임 동작은 바꾸지 않고 `CoopPrototype`에 몰려 있던 책임을 나눴습니다.
+
+- **규칙 값:** `Assets/Resources/CoopGameRules.asset` (`CoopGameRules` / `CoopRuleValues`). 탐색자 몸 크기·이동·점프·중력·관찰 비행 속도, 잠금 허용 오차, 시점/카메라 감도, wheel 높이 단위와 Undo 묶음 시간, pose 전송 간격, 사진 확인 시간을 Inspector에서 바꿀 수 있습니다. 모든 값은 이전 코드 상수와 같은 임시 기본값이며, asset이 없으면 같은 기본값을 씁니다. Host와 Join은 같은 asset이 들어간 Build를 써야 합니다.
+- **렌더 경로:** `CoopPieceView`가 clipping 조각의 GameObject(Collider + Renderer)를 만들고 재사용합니다. 모양은 `ICoopPieceAppearance`로 교체할 수 있으며, 기본 `PrimitiveCubeAppearance`가 이전과 같은 Cube/material/색 override를 만듭니다. 에셋 적용 시 이 interface 구현을 바꾸면 됩니다.
+- **규칙 로직:** `CoopWorldRules`(Control ON/OFF 잠금, Key/Exit 상호작용, 그룹 이동, Priority 변경)와 `CoopEditHistory`(Undo/Redo)가 `CoopWorld`만 다루는 순수 함수로 분리되었습니다. 시야 차단 판정(Physics raycast)은 호출하는 쪽에서 넘깁니다.
+- **회귀 안전망:** `Coop > Verification > Refactor Baseline > Record / Verify`. Stage Scene을 저장 없이 열어 clipping, 외곽선, 생성 객체, Inventory/Undo 규칙 결과를 hash로 비교하고, 분리한 코드가 이전 로직과 같은지 검사합니다. 자세한 사용 순서는 `VerificationTools/RefactorBaseline/README.txt`를 보세요. 결과: `Verification/refactor-baseline.txt`.

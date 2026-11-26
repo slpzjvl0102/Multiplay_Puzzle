@@ -132,37 +132,30 @@ namespace PriorityVolumes
         bool MoveSelection(Vector3 delta, bool save)
         {
             NormalizeSelection();
-            if (!CanEdit || selected.Count == 0 || selected.Any(IsLocked) || !CoopInventoryRules.Finite(delta))
+            if (!CanEdit)
                 return false;
-            var target = state.grid.Snap(state.positions[active] + delta);
-            var actual = target - state.positions[active];
-            if (actual.sqrMagnitude < 1e-10f)
-                return true;
-            if (selected.Any(i => !state.grid.Contains(state.positions[i] + actual)))
+            switch (CoopWorldRules.CheckMove(state, selected, active, delta, out var actual))
             {
-                notice = "Stage 배치 범위를 벗어났습니다";
-                return false;
+                case MoveCheck.Rejected:
+                    return false;
+                case MoveCheck.NoChange:
+                    return true;
+                case MoveCheck.OutOfBounds:
+                    notice = "Stage 배치 범위를 벗어났습니다";
+                    return false;
             }
             if (save)
                 Save();
-            foreach (int i in selected)
-                state.positions[i] += actual;
-            state.revision++;
-            state.placementRevision++;
+            CoopWorldRules.ApplyMove(state, selected, actual);
             Rebuild();
             Publish();
             SyncFields();
             return true;
         }
 
-        string AttachmentId(int owner, AttachedDefinition a) => state.blockIds[owner] + "/" + a.id;
+        string AttachmentId(int owner, AttachedDefinition a) => CoopWorldRules.AttachmentId(state, owner, a);
 
-        bool AttachmentActive(int owner, AttachedDefinition a)
-        {
-            if (state.stagePhase != "Playing" || state.collected.Contains(AttachmentId(owner, a)))
-                return false;
-            return a.ignoreOverlap || Geometry.Owner(state.positions[owner] + a.position, blocks, state.order.ToList()) == owner;
-        }
+        bool AttachmentActive(int owner, AttachedDefinition a) => CoopWorldRules.AttachmentActive(state, blocks, owner, a);
 
         void BuildAttachments()
         {
@@ -201,39 +194,21 @@ namespace PriorityVolumes
 
         bool TryAttachedInteraction()
         {
-            if (state.stagePhase != "Playing")
-                return false;
-            for (int i = 0; i < state.definitions.Length; i++)
-                foreach (var a in state.definitions[i].attachments)
-                {
-                    var pos = state.positions[i] + a.position;
-                    var aim = pos - BodyEye;
-                    if (a.objective == AttachedObjective.None || !AttachmentActive(i, a) || Vector3.Distance(state.body, pos) > a.radius ||
-                       Physics.Raycast(BodyEye, aim.normalized, aim.magnitude, 1 << 8, QueryTriggerInteraction.Ignore))
-                        continue;
-                    if (a.objective == AttachedObjective.Key)
-                    {
-                        state.collected = state.collected.Concat(new[] { AttachmentId(i, a) }).ToArray();
-                        state.signal = true;
-                    }
-                    else if (!state.requireKey || state.signal)
-                    {
-                        state.won = true;
-                        state.stagePhase = "Completed";
-                        state.control = false;
-                        CancelPreview();
-                    }
-                    else
-                    {
-                        notice = "Key가 필요합니다";
-                        return true;
-                    }
-                    state.revision++;
-                    BuildClues();
-                    Publish();
+            var outcome = CoopWorldRules.TryAttachedInteraction(state, blocks, OccludedFromEye);
+            switch (outcome)
+            {
+                case InteractionOutcome.None:
+                    return false;
+                case InteractionOutcome.KeyRequired:
+                    notice = "Key가 필요합니다";
                     return true;
-                }
-            return false;
+                case InteractionOutcome.Completed:
+                    CancelPreview();
+                    break;
+            }
+            BuildClues();
+            Publish();
+            return true;
         }
     }
 }

@@ -126,7 +126,7 @@ namespace PriorityVolumes
             if (!ui)
             {
                 float wheel = Input.mouseScrollDelta.y;
-                previewPosition.y += wheel * (state.grid.enabled ? state.grid.step : WheelMeters * (Input.GetKey(KeyCode.LeftAlt) ? .1f : 1));
+                previewPosition.y += wheel * (state.grid.enabled ? state.grid.step : WheelMeters * (Input.GetKey(KeyCode.LeftAlt) ? Rules.precisionMultiplier : 1));
                 var plane = new Plane(Vector3.up, new Vector3(0, previewPosition.y, 0));
                 var ray = cam.ScreenPointToRay(Input.mousePosition);
                 previewPointValid = plane.Raycast(ray, out float enter) && enter < 1000;
