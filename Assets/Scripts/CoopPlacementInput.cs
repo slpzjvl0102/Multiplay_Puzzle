@@ -8,7 +8,8 @@ namespace PriorityVolumes
         Vector3 placementAnchor;
         bool gestureSaved;
         float lastWheel = -100;
-        const float WheelMeters = .25f, WheelUndoGap = .45f;
+        float WheelMeters => Rules.wheelHeightStep;
+        float WheelUndoGap => Rules.wheelUndoMergeSeconds;
 
         void EndPlacementGesture()
         {
@@ -51,11 +52,11 @@ namespace PriorityVolumes
             {
                 if (Input.GetMouseButton(1) && !pointerCapture.Blocked(1))
                 {
-                    yaw += Input.GetAxis("Mouse X") * 3;
-                    pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 3, 12, 85);
+                    yaw += Input.GetAxis("Mouse X") * Rules.hostOrbitSensitivity;
+                    pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * Rules.hostOrbitSensitivity, Rules.hostPitchMin, Rules.hostPitchMax);
                 }
                 if (Input.GetMouseButton(2) && !pointerCapture.Blocked(2))
-                    focus += (-cam.transform.right * Input.GetAxis("Mouse X") - cam.transform.up * Input.GetAxis("Mouse Y")) * .3f;
+                    focus += (-cam.transform.right * Input.GetAxis("Mouse X") - cam.transform.up * Input.GetAxis("Mouse Y")) * Rules.hostDragPanScale;
             }
             cam.transform.rotation = Quaternion.Euler(pitch, yaw, 0);
             cam.transform.position = focus - cam.transform.forward * distance;
@@ -119,7 +120,7 @@ namespace PriorityVolumes
                     Vector3 offset = ray.GetPoint(enter) - placementAnchor;
                     offset.y = 0;
                     if (!state.grid.enabled && Input.GetKey(KeyCode.LeftAlt))
-                        offset *= .1f;
+                        offset *= Rules.precisionMultiplier;
                     Vector3 delta = dragPositions[active] + offset - state.positions[active];
                     delta.y = 0;
                     if (delta.sqrMagnitude > 1e-8f && (Time.unscaledTime - lastNavigation > .1f || Input.GetMouseButtonUp(0)))
@@ -140,13 +141,13 @@ namespace PriorityVolumes
             if (!ui && !dragging && Mathf.Abs(wheel) > .0001f)
             {
                 if (selected.Count == 0)
-                    distance = Mathf.Clamp(distance - wheel * 1.5f, 12, 75);
+                    distance = Mathf.Clamp(distance - wheel * Rules.hostZoomStep, Rules.hostDistanceMin, Rules.hostDistanceMax);
                 else if (CanEdit && !selected.Any(IsLocked))
                 {
                     if (Time.unscaledTime - lastWheel > WheelUndoGap)
                         Save();
                     lastWheel = Time.unscaledTime;
-                    MoveGroup(Vector3.up * (wheel * (state.grid.enabled ? state.grid.step : WheelMeters * (Input.GetKey(KeyCode.LeftAlt) ? .1f : 1))), false);
+                    MoveGroup(Vector3.up * (wheel * (state.grid.enabled ? state.grid.step : WheelMeters * (Input.GetKey(KeyCode.LeftAlt) ? Rules.precisionMultiplier : 1))), false);
                 }
             }
         }
@@ -157,7 +158,7 @@ namespace PriorityVolumes
                 return;
             // Y stays world-up regardless of the orbit camera's pitch/yaw.
             var direction = Quaternion.Euler(0, yaw, 0) * input;
-            focus += Vector3.ClampMagnitude(direction, 1) * (fast ? 25f : 10f) * dt;
+            focus += Vector3.ClampMagnitude(direction, 1) * (fast ? Rules.hostFastPanSpeed : Rules.hostPanSpeed) * dt;
         }
     }
 }

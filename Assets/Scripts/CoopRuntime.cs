@@ -10,7 +10,10 @@ namespace PriorityVolumes
 {
     public partial class CoopPrototype : MonoBehaviour
     {
-        const float Eye = 1.5f, LockTolerance = .001f;
+        CoopRuleValues rules;
+        // Loaded lazily so Editor tests that add the component without Start still work.
+        CoopRuleValues Rules => rules ?? (rules = CoopGameRules.LoadValues());
+        float Eye => Rules.eyeHeight;
         CoopLink link = new CoopLink();
         CoopWorld state;
         List<Block> blocks = new List<Block>();
@@ -94,11 +97,11 @@ namespace PriorityVolumes
             lineMat = new Material(Resources.Load<Material>("Line"));
             controller = new GameObject("Explorer body").AddComponent<CharacterController>();
             controller.transform.SetParent(transform);
-            controller.height = 1.7f;
-            controller.radius = .27f;
-            controller.center = Vector3.up * .85f;
-            controller.stepOffset = .3f;
-            controller.skinWidth = .025f;
+            controller.height = Rules.bodyHeight;
+            controller.radius = Rules.bodyRadius;
+            controller.center = Vector3.up * (Rules.bodyHeight * .5f);
+            controller.stepOffset = Rules.stepOffset;
+            controller.skinWidth = Rules.skinWidth;
             ResetWorld(false);
             if (args.Contains("--host"))
                 StartHost();
@@ -424,8 +427,9 @@ namespace PriorityVolumes
                 state.session++;
                 var locked = new List<int>();
                 Vector3 eye = BodyEye;
+                float lockTolerance = Rules.lockTolerance;
                 foreach (var b in blocks)
-                    if (eye.x >= b.Bounds.min.x - LockTolerance && eye.x <= b.Bounds.max.x + LockTolerance && eye.y >= b.Bounds.min.y - LockTolerance && eye.y <= b.Bounds.max.y + LockTolerance && eye.z >= b.Bounds.min.z - LockTolerance && eye.z <= b.Bounds.max.z + LockTolerance)
+                    if (eye.x >= b.Bounds.min.x - lockTolerance && eye.x <= b.Bounds.max.x + lockTolerance && eye.y >= b.Bounds.min.y - lockTolerance && eye.y <= b.Bounds.max.y + lockTolerance && eye.z >= b.Bounds.min.z - lockTolerance && eye.z <= b.Bounds.max.z + lockTolerance)
                         locked.Add(b.id);
                 if (locked.Count == 0 && state.lastSupport >= 0 && state.lastSupport < blocks.Count)
                     locked.Add(state.lastSupport);
@@ -805,8 +809,8 @@ namespace PriorityVolumes
                     CaptureMouse();
                 if (link.Connected && Cursor.lockState == CursorLockMode.Locked && Application.isFocused)
                 {
-                    lookYaw += Input.GetAxis("Mouse X") * 2;
-                    lookPitch = Mathf.Clamp(lookPitch - Input.GetAxis("Mouse Y") * 2, -85, 85);
+                    lookYaw += Input.GetAxis("Mouse X") * Rules.explorerLookSensitivity;
+                    lookPitch = Mathf.Clamp(lookPitch - Input.GetAxis("Mouse Y") * Rules.explorerLookSensitivity, -Rules.explorerPitchLimit, Rules.explorerPitchLimit);
                     if (state.control)
                     {
                         Vector3 move = Quaternion.Euler(lookPitch, lookYaw, 0) * new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
@@ -814,7 +818,7 @@ namespace PriorityVolumes
                             move += Vector3.up;
                         if (Input.GetKey(KeyCode.Q))
                             move -= Vector3.up;
-                        observer = InteriorNavigation.Fly(observer, Vector3.ClampMagnitude(move, 1) * 3 * Time.deltaTime, blocks, pieces);
+                        observer = InteriorNavigation.Fly(observer, Vector3.ClampMagnitude(move, 1) * Rules.observerFlySpeed * Time.deltaTime, blocks, pieces);
                     }
                     else
                     {
@@ -832,7 +836,7 @@ namespace PriorityVolumes
                 cam.transform.SetPositionAndRotation(state.control ? observer : controller.transform.position + Vector3.up * Eye, Quaternion.Euler(lookPitch, lookYaw, 0));
                 if (Input.GetKeyDown(KeyCode.F))
                     StartCoroutine(TakePhoto());
-                if (link.Connected && Time.unscaledTime - lastPose > .05f)
+                if (link.Connected && Time.unscaledTime - lastPose > Rules.poseInterval)
                 {
                     lastPose = Time.unscaledTime;
                     Send(new CoopWire { type = "pose", sequence = ++poseSequence, horizontalVelocity = horizontalVelocity, verticalVelocity = vy, revision = state.revision, body = controller.transform.position, observer = observer, yaw = lookYaw, pitch = lookPitch });
@@ -842,7 +846,7 @@ namespace PriorityVolumes
             {
                 UpdatePlacementInput();
             }
-            if (photoPending && Time.unscaledTime - photoSentAt > 8)
+            if (photoPending && Time.unscaledTime - photoSentAt > Rules.photoConfirmTimeout)
             {
                 photoPending = false;
                 photoStatus = "전송 확인 실패 · 다시 촬영 가능 / 기존 사진 유지";

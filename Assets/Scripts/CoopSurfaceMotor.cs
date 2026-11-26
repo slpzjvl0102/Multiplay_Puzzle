@@ -25,12 +25,12 @@ namespace PriorityVolumes
     public partial class CoopPrototype
     {
         Vector3 horizontalVelocity;
-        static readonly SurfaceData NormalSurface = new SurfaceData(), AirSurface = new SurfaceData { steering = .35f, braking = 0, acceleration = .3f };
+        static readonly SurfaceData NormalSurface = new SurfaceData();
 
         SurfaceData GroundSurface()
         {
             if (vy > 0 || !Physics.SphereCast(controller.transform.position + Vector3.up * .32f, .24f, Vector3.down, out var hit, .22f, 1 << 8, QueryTriggerInteraction.Ignore) || hit.normal.y < .6f)
-                return AirSurface;
+                return Rules.airSurface;
             var piece = hit.collider.GetComponent<CoopPieceOwner>();
             return piece && piece.surface != null ? piece.surface : NormalSurface;
         }
@@ -40,12 +40,12 @@ namespace PriorityVolumes
             if (state.control || state.stagePhase != "Playing" || !link.Connected)
                 return;
             var surface = GroundSurface();
-            horizontalVelocity = SurfaceMotor.Step(horizontalVelocity, input, sprint ? 5 : 3, surface, Time.deltaTime);
+            horizontalVelocity = SurfaceMotor.Step(horizontalVelocity, input, sprint ? Rules.sprintSpeed : Rules.walkSpeed, surface, Time.deltaTime);
             if (controller.isGrounded && vy < 0)
-                vy = -2;
+                vy = -Rules.groundedStickSpeed;
             if (controller.isGrounded && jump)
-                vy = 5;
-            vy -= 16 * Time.deltaTime;
+                vy = Rules.jumpSpeed;
+            vy -= Rules.gravity * Time.deltaTime;
             var flags = controller.Move((horizontalVelocity + Vector3.up * vy) * Time.deltaTime);
             if ((flags & CollisionFlags.Above) != 0 && vy > 0)
                 vy = 0;
