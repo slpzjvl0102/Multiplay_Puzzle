@@ -27,7 +27,7 @@ public static class CoopRefactorBaseline
     [MenuItem("Coop/Verification/Refactor Baseline/Record")]
     public static void Record()
     {
-        var stages = CaptureAll();
+        var stages = CaptureAll().Select(c => c.Value).ToArray();
         Directory.CreateDirectory(Path.GetDirectoryName(BaselinePath));
         File.WriteAllText(BaselinePath, JsonUtility.ToJson(new Baseline { recordedAt = DateTime.UtcNow.ToString("u"), stages = stages }, true));
         Directory.CreateDirectory("Verification");
@@ -43,7 +43,8 @@ public static class CoopRefactorBaseline
         if (!File.Exists(BaselinePath))
             throw new Exception("No baseline. Run Coop/Verification/Refactor Baseline/Record on the trusted version first.");
         var baseline = JsonUtility.FromJson<Baseline>(File.ReadAllText(BaselinePath));
-        var current = CaptureAll();
+        var captured = CaptureAll();
+        var current = captured.Select(c => c.Value).ToArray();
         int passed = 0, failed = 0;
         void Check(bool ok, string name)
         {
@@ -69,6 +70,21 @@ public static class CoopRefactorBaseline
             Check(actual.explorerViewHash == expected.explorerViewHash, expected.stageId + " explorer view objects");
             Check(actual.scenarioHash == expected.scenarioHash, expected.stageId + " inventory/undo rule scenario");
         }
+        foreach (var stage in captured)
+            foreach (var check in CoopRefactorBaselineExtras.StageChecks)
+            {
+                bool ok;
+                try
+                {
+                    ok = check.Value(stage.Key);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    ok = false;
+                }
+                Check(ok, stage.Value.stageId + " " + check.Key);
+            }
         foreach (var extra in CoopRefactorBaselineExtras.Checks)
         {
             bool ok;
@@ -95,11 +111,11 @@ public static class CoopRefactorBaseline
         .Where(p => Regex.IsMatch(Path.GetFileNameWithoutExtension(p), @"^Stage\d+$") && p.StartsWith("Assets/Stage"))
         .OrderBy(p => p, StringComparer.Ordinal);
 
-    static CoopStageSignature[] CaptureAll()
+    static KeyValuePair<CoopWorld, CoopStageSignature>[] CaptureAll()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             throw new InvalidOperationException("Exit Play Mode before running the refactor baseline.");
-        var result = new List<CoopStageSignature>();
+        var result = new List<KeyValuePair<CoopWorld, CoopStageSignature>>();
         foreach (var path in StagePaths())
         {
             var scene = SceneManager.GetSceneByPath(path);
@@ -113,7 +129,7 @@ public static class CoopRefactorBaseline
                     throw new InvalidOperationException(path + ": expected exactly one CoopMapAuthoring");
                 var world = maps[0].Capture();
                 world.stageId = Path.GetFileNameWithoutExtension(path);
-                result.Add(CoopRegressionSignature.Compute(world));
+                result.Add(new KeyValuePair<CoopWorld, CoopStageSignature>(world, CoopRegressionSignature.Compute(world)));
             }
             finally
             {
@@ -129,4 +145,6 @@ public static class CoopRefactorBaseline
 public static partial class CoopRefactorBaselineExtras
 {
     public static readonly List<KeyValuePair<string, Func<bool>>> Checks = new List<KeyValuePair<string, Func<bool>>>();
+    // Run once per captured Stage world.
+    public static readonly List<KeyValuePair<string, Func<CoopWorld, bool>>> StageChecks = new List<KeyValuePair<string, Func<CoopWorld, bool>>>();
 }

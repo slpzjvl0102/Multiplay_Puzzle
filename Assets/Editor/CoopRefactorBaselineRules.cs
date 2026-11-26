@@ -16,6 +16,7 @@ public static partial class CoopRefactorBaselineExtras
             var asset = Resources.Load<CoopGameRules>(CoopGameRules.ResourceName);
             return asset && SameAsLegacy(asset.values);
         }));
+        RegisterViewChecks();
     }
 
     static bool SameAsLegacy(CoopRuleValues r) =>

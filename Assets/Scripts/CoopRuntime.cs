@@ -21,6 +21,7 @@ namespace PriorityVolumes
         Camera cam;
         CharacterController controller;
         GameObject root, edges, clues;
+        readonly CoopPieceView pieceView = new CoopPieceView();
         Material[] mats;
         Material lineMat;
         bool host, started, clearFocus, dragging, photoPending, verification, probe, photoCapture;
@@ -205,36 +206,9 @@ namespace PriorityVolumes
             NormalizeSelection();
             blocks = state.positions.Select((p, i) => state.definitions[i].CreateBlock(i, p)).ToList();
             pieces = Geometry.Build(blocks, state.order.ToList());
-            if (root)
-            {
-                root.SetActive(false);
-                Destroy(root);
-            }
-            root = new GameObject("Authoritative clipped solids");
-            root.transform.SetParent(transform);
-            foreach (var p in pieces)
-            {
-                var o = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                o.name = $"Owner {p.owner} / {(p.shell ? "shell" : "interior")}";
-                o.layer = 8;
-                o.transform.SetParent(root.transform);
-                o.transform.position = p.box.Center;
-                o.transform.localScale = p.box.Size;
-                var renderer = o.GetComponent<Renderer>();
-                renderer.sharedMaterial = mats[p.owner];
-                if (p.authored)
-                {
-                    var properties = new MaterialPropertyBlock();
-                    properties.SetColor("_BaseColor", p.color);
-                    renderer.SetPropertyBlock(properties);
-                }
-                renderer.enabled = !host || p.shell;
-                var owner = o.AddComponent<CoopPieceOwner>();
-                owner.id = p.owner;
-                owner.solidId = p.solidId;
-                owner.surface = p.surface;
-                owner.hazard = p.hazard;
-            }
+            // Piece objects (collision + rendering) are owned by CoopPieceView.
+            // `root` stays a field because Editor verification reads it by reflection.
+            root = pieceView.Build(transform, pieces, mats, host);
             Physics.SyncTransforms();
             bodyBlocked = BodyPenetrates();
             DrawEdges();
@@ -904,5 +878,6 @@ namespace PriorityVolumes
         public string solidId;
         public bool hazard;
         public SurfaceData surface;
+        public bool shell;
     }
 }
