@@ -3,7 +3,7 @@ Corner geometry regression without launching Unity
 Run from the project directory:
 dotnet run --project VerificationTools/CornerGeometry/CornerGeometry.csproj --configuration Release
 
-Requires .NET 9 SDK or newer and Unity 6000.3.10f1 managed assemblies.
+Requires .NET 9 SDK or newer and Unity 6000.6.0f1 managed assemblies.
 Override UnityManagedPath if installed elsewhere. This compiles the actual
 Geometry.cs and authoring definition sources, not a translated algorithm.
 It does not launch Unity, change scenes/prefabs, or rebuild the game Player.
