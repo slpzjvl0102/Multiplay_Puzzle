@@ -1,0 +1,19 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+
+[*.cs]
+end_of_line = lf
+indent_style = space
+indent_size = 4
+csharp_new_line_before_open_brace = all
+csharp_preserve_single_line_statements = false
+csharp_preserve_single_line_blocks = false
+
+# 외부에서 받아 설치하는 파일이므로 원본 형식을 유지합니다.
+[Assets/Editor/PrefabForge/**.cs]
+indent_size = unset
+csharp_preserve_single_line_statements = unset
+csharp_preserve_single_line_blocks = unset
