@@ -12,7 +12,7 @@ Unity 6000.6.0f1 + URP 17.6.0 기반 2인 협동 prototype입니다. Host는 블
 ## Editor에서 맵 제작
 
 - `Coop Map > Authoring - Original Blocks`의 Prefab instance를 편집합니다.
-- `Assets/Prefabs/Blocks`에 BlockA, BlockB, BlockC 원본 Prefab이 있습니다. 자식 Shell, Interior, Gimmicks에서 벽·바닥·내부 구조·기믹을 수정합니다.
+- `Assets/Prefabs`에 BasicRoom, DoorRoom, BridgeFloor 등 block 원본 Prefab이 있습니다(목록은 아래 '새 Prefab과 config' 표). 자식 Shell, Interior, Gimmicks에서 벽·바닥·내부 구조·기믹을 수정합니다. 예전 BlockA, BlockB, BlockC는 `Assets/Tests/LegacyScale`의 검증 fixture로만 남아 있습니다.
 - Transform의 Position과 양수 Scale로 위치와 크기를 조절합니다. Rotation은 X/Y/Z 각 축의 90° 단위로 설정할 수 있습니다. 부모와 BlockSolid의 Rotation도 90° 단위를 사용하고 Scale은 양수로 유지합니다.
 - `BlockAuthoring.Priority`는 큰 값이 우선하며, 동률이면 Hierarchy 순서로 결정합니다.
 - `BlockSolid`의 BoxCollider가 실제 clipping과 충돌 geometry의 원본입니다. 임의 Mesh Boolean은 지원하지 않습니다.

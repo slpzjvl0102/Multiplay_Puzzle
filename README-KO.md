@@ -1,6 +1,8 @@
 ﻿# Priority Volumes — 2인 협동 prototype
 
-Unity 6000.3.10f1 / Windows x64. 기존 Ashbound, SwordBalanceLab, PriorityVolumes 및 FloorAnchor 실행물과 분리한 프로젝트입니다.
+Unity 6000.6.0f1 + URP 17.6.0 / Windows x64. 기존 Ashbound, SwordBalanceLab, PriorityVolumes 및 FloorAnchor 실행물과 분리한 프로젝트입니다.
+
+> **이 문서의 범위:** 초기 협동 prototype의 역할, 조작, 안전 규칙을 설명합니다. 실행 ZIP, `Deliverables` 경로, 블록 3개 고정 같은 배포·구성 설명과 아래 검증 수치는 당시(Unity 6000.3.10f1 시절) 기록이며, 지금 repo의 실행 방법, 맵 제작 구조, Inventory, Stage 구성, 최신 검증 결과는 [README.md](README.md)를 기준으로 합니다.
 
 ## 바로 실행
 
@@ -44,7 +46,7 @@ A(청록 계단/기둥), B(주황 벽/계단/다리), C(보라 기둥/문틀/계
 
 `Verification`에는 실제 실행 결과, 역할별 screenshot, 동일 PNG 사진 및 체크 로그가 있습니다. 최신 XZ/휠 빌드는 Unity 오류 0, 자동 runtime/TCP 회귀 검사 51개 모두 통과했습니다. 최신 실제 OS 드래그/휠 검사는 Windows 방화벽 요청 overlay가 입력을 가로막아 완료하지 못했습니다. 이전 빌드의 OS 입력 18개 및 종료/재접속 7개 통과 기록은 이번 신규 입력 검증 결과로 계산하지 않습니다.
 
-소스 ZIP을 Unity 6000.3.10f1로 열고 `Assets/Editor/BuildCoop.cs`의 `BuildCoop.Build`를 실행하면 Windows x64 빌드를 만듭니다. 원본 작업 폴더에서는 상위 `Deliverables/Windows-Coop-MouseXZ`로 출력합니다. CLI `--host`, `--join 127.0.0.1`, `--port 27841` 지원. 검사용 `--probe`는 상태 JSON과 F8 screenshot, `--verify-coop`는 자동 검사입니다. 일반 플레이에는 검사 인자를 사용하지 마세요. 검증 스크립트는 두 프로세스의 실제 PID와 실행 경로를 확인한 후 실행하며 전경 창을 전환합니다.
+repo를 Unity 6000.6.0f1로 열고 `Assets/Editor/BuildCoop.cs`의 `BuildCoop.Build`를 실행하면 Windows x64 빌드를 만듭니다. 원본 작업 폴더에서는 상위 `Deliverables/Windows-Coop-MouseXZ`로 출력합니다. CLI `--host`, `--join 127.0.0.1`, `--port 27841` 지원. 검사용 `--probe`는 상태 JSON과 F8 screenshot, `--verify-coop`는 자동 검사입니다. 일반 플레이에는 검사 인자를 사용하지 마세요. 검증 스크립트는 두 프로세스의 실제 PID와 실행 경로를 확인한 후 실행하며 전경 창을 전환합니다.
 
 
 ## 추가 조작 변경 — XZ 드래그 / 휠 Y
