@@ -38,7 +38,9 @@ namespace PriorityVolumes
         float dragPixels;
         HashSet<int> selected = new HashSet<int> { 0 };
         string[] xyz = { "0", "0", "0" };
-        Stack<CoopWorld> undo = new Stack<CoopWorld>(), redo = new Stack<CoopWorld>();
+        readonly CoopEditHistory history = new CoopEditHistory();
+        Stack<CoopWorld> undo => history.undo;
+        Stack<CoopWorld> redo => history.redo;
         Color[] colors = { new Color(.16f, .78f, .98f), new Color(1, .55f, .23f), new Color(.72f, .45f, 1) };
         GUIStyle title, heading, label, small, button, input;
         bool styles;
@@ -170,8 +172,7 @@ namespace PriorityVolumes
             lookYaw = state.yaw;
             lookPitch = state.pitch;
             Teleport(state.body);
-            undo.Clear();
-            redo.Clear();
+            history.Clear();
             selected = new HashSet<int> { 0 };
             active = 0;
             Rebuild(false);
@@ -198,6 +199,13 @@ namespace PriorityVolumes
         bool BodyPenetrates() => Physics.CheckCapsule(state.body + Vector3.up * .29f, state.body + Vector3.up * 1.41f, .26f, 1 << 8);
 
         bool Supported() => Physics.Raycast(state.body + Vector3.up * .08f, Vector3.down, .35f, 1 << 8);
+
+        // Line of sight from the explorer's eye to a point, blocked by clipped solids.
+        bool OccludedFromEye(Vector3 target)
+        {
+            var aim = target - BodyEye;
+            return Physics.Raycast(BodyEye, aim.normalized, aim.magnitude, 1 << 8, QueryTriggerInteraction.Ignore);
+        }
 
         void Rebuild(bool checkObserver = true)
         {
@@ -282,25 +290,7 @@ namespace PriorityVolumes
         {
             if (TryAttachedInteraction() || state.requireKey || state.stagePhase != "Playing")
                 return;
-            foreach (var kind in new[] { GimmickKind.Signal, GimmickKind.Exit })
-                for (int i = 0; i < state.definitions.Length; i++)
-                    foreach (var g in state.definitions[i].gimmicks)
-                    {
-                        var p = state.positions[i] + g.position;
-                        if (g.kind != kind || Vector3.Distance(state.body, p) >= g.radius || (!g.ignoreOverlap && Geometry.Owner(p, blocks, state.order.ToList()) != i) || Physics.Raycast(BodyEye, (p - BodyEye).normalized, Vector3.Distance(p, BodyEye), 1 << 8, QueryTriggerInteraction.Ignore))
-                            continue;
-                        if (kind == GimmickKind.Signal)
-                            state.signal = true;
-                        else if (state.signal)
-                        {
-                            state.won = true;
-                            if (sessionManager)
-                            {
-                                state.stagePhase = "Completed";
-                                state.control = false;
-                            }
-                        }
-                    }
+            CoopWorldRules.LegacyGimmickInteraction(state, blocks, OccludedFromEye, sessionManager);
             state.revision++;
             BuildClues();
             Publish();
@@ -326,8 +316,7 @@ namespace PriorityVolumes
         void Save()
         {
             lastWheel = -100;
-            undo.Push(state.Copy());
-            redo.Clear();
+            history.Save(state);
         }
 
         bool Restore(CoopWorld old)
@@ -348,27 +337,17 @@ namespace PriorityVolumes
 
         void Undo()
         {
-            if (!CanEdit || undo.Count == 0)
+            if (!CanEdit)
                 return;
-            var current = state.Copy();
-            if (Restore(undo.Peek()))
-            {
-                undo.Pop();
-                redo.Push(current);
+            if (history.TryUndo(state, Restore))
                 notice = "배치 Undo · 몸과 잠금 집합은 고정";
-            }
         }
 
         void Redo()
         {
-            if (!CanEdit || redo.Count == 0)
+            if (!CanEdit)
                 return;
-            var current = state.Copy();
-            if (Restore(redo.Peek()))
-            {
-                redo.Pop();
-                undo.Push(current);
-            }
+            history.TryRedo(state, Restore);
         }
 
         bool MoveGroup(Vector3 delta, bool save = true) => MoveSelection(delta, save);
@@ -378,9 +357,7 @@ namespace PriorityVolumes
             if (!CanEdit)
                 return;
             Save();
-            state.order = order;
-            state.revision++;
-            state.placementRevision++;
+            CoopWorldRules.ApplyOrder(state, order);
             Rebuild();
             Publish();
             notice = bodyBlocked ? "몸 관통! 배치를 수정하거나 Undo하세요. OFF 불가" : "Priority 적용 · 몸의 world 위치 유지";
@@ -397,20 +374,8 @@ namespace PriorityVolumes
             }
             if (!state.control)
             {
-                state.control = true;
-                state.session++;
-                var locked = new List<int>();
-                Vector3 eye = BodyEye;
-                float lockTolerance = Rules.lockTolerance;
-                foreach (var b in blocks)
-                    if (eye.x >= b.Bounds.min.x - lockTolerance && eye.x <= b.Bounds.max.x + lockTolerance && eye.y >= b.Bounds.min.y - lockTolerance && eye.y <= b.Bounds.max.y + lockTolerance && eye.z >= b.Bounds.min.z - lockTolerance && eye.z <= b.Bounds.max.z + lockTolerance)
-                        locked.Add(b.id);
-                if (locked.Count == 0 && state.lastSupport >= 0 && state.lastSupport < blocks.Count)
-                    locked.Add(state.lastSupport);
-                state.locked = locked.ToArray();
-                state.observer = eye;
-                undo.Clear();
-                redo.Clear();
+                CoopWorldRules.EnterControl(state, blocks, BodyEye, Rules.lockTolerance);
+                history.Clear();
                 notice = "컨트롤 ON · 몸 고정 / 탐색자 관찰 비행 / 빨강 모서리 이동 잠금";
             }
             else
@@ -421,9 +386,7 @@ namespace PriorityVolumes
                     notice = "몸이 벽/기둥에 관통했습니다. 컨트롤 OFF를 거부합니다. 배치 수정 또는 Undo하세요";
                     return;
                 }
-                state.control = false;
-                state.locked = new int[0];
-                state.observer = BodyEye;
+                CoopWorldRules.ExitControl(state, BodyEye);
                 notice = Supported() ? "컨트롤 OFF · 몸으로 보행 재개" : "컨트롤 OFF · 바닥 없음: 탐색자가 중력으로 낙하합니다";
             }
             state.revision++;

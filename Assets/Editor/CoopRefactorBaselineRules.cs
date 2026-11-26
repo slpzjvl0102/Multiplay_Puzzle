@@ -17,6 +17,7 @@ public static partial class CoopRefactorBaselineExtras
             return asset && SameAsLegacy(asset.values);
         }));
         RegisterViewChecks();
+        RegisterCoreChecks();
     }
 
     static bool SameAsLegacy(CoopRuleValues r) =>
