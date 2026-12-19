@@ -1,4 +1,6 @@
-# Priority Volumes Coop — 2인 비대칭 협동 블록 퍼즐
+# Multiplay Puzzle — 2인 비대칭 협동 블록 퍼즐
+
+> 이전 저장소 이름은 PriorityVolumesCoop입니다. Unity 프로젝트와 빌드 파일 이름(`PriorityVolumesCoop.exe`, `Coop.exe`)은 아직 예전 이름을 씁니다.
 
 한 명은 블록 **안**을 걸어 다니며 탐험하고, 다른 한 명은 블록 **밖**에서 블록을 옮겨 길을 만들어 주는 2인 협동 퍼즐 게임 prototype입니다.
 블록이 서로 겹치면 우선순위가 높은 블록이 겹친 공간을 차지하고, 두 방의 내부 맵이 하나로 이어집니다.
@@ -62,7 +64,7 @@
 
 ## 프로젝트 실행
 
-1. 저장소를 clone하고 Unity Hub에서 프로젝트 폴더를 추가합니다.
+1. `git clone https://github.com/slpzjvl0102/Multiplay_Puzzle.git`으로 저장소를 받고 Unity Hub에서 프로젝트 폴더를 추가합니다.
 2. Unity 6000.6.0f1로 열고 Package import가 끝날 때까지 기다립니다. Unity MCP의 Git dependency를 받으려면 Git과 인터넷 연결이 필요합니다.
 3. `Assets/Bootstrap.unity`를 열어 Play합니다. 맵 편집은 `Assets/Stage01.unity`에서 진행합니다.
 4. 두 실행 instance에서 각각 Host와 Join을 선택합니다. 같은 PC에서는 `127.0.0.1`, 기본 TCP 포트는 `27841`입니다.
